@@ -5,8 +5,23 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/illustrations/visibility_landscape_illustration_larger_bold_text.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Dissimilarity_based/Evaluator_Visibility_Dissimilarity_Selection_Hard_Extent.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Hard_Extent.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Similarity_based/Evaluator_Visibility_Similarity_Selection_Hard_Extent.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Dissimilarity_based/Evaluator_Visibility_Dissimilarity_Selection_Extent.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Evaluator_Visibility_Integrated_Selection_Extent.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Extent.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Similarity_based/Evaluator_Visibility_Similarity_Selection_Extent.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Dissimilarity_based/Evaluator_Visibility_Dissimilarity_Selection.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Dissimilarity_based/Evaluator_Visibility_Dissimilarity_Selection_updated.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Rank_based/Evaluator_Visibility_Rank_Selection.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Similarity_based/Evaluator_Visibility_Similarity_Selection.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Dissimilarity_based/Evaluator_Visibility_Dissimilarity_Selection.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Dissimilarity_based/Evaluator_Visibility_Dissimilarity_Selection_updated.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Evaluator_Visibility_Integrated_Selection(4).ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Rank_based/Evaluator_Visibility_Rank_Selection.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Similarity_based/Evaluator_Visibility_Similarity_Selection.ipynb" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -52,61 +67,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000209891024496" />
-      <entry key="MS500" value="1.1160696796882412" />
-      <entry key="S2" value="1.6948399351209957" />
-      <entry key="S5" value="2.6681753923698053" />
-      <entry key="S10" value="4.382946639589788" />
-      <entry key="S30" value="8.007314354745773" />
-      <entry key="S60" value="9.717521917307899" />
-      <entry key="M2" value="10.77546303209437" />
-      <entry key="M5" value="11.605022283936034" />
-      <entry key="M10" value="13.850571311628142" />
-      <entry key="M15" value="17.439929639336036" />
-      <entry key="M30" value="27.426172287104418" />
-      <entry key="H1" value="39.092957469451555" />
-      <entry key="H2" value="48.96026948701147" />
-      <entry key="H4" value="55.74946794235261" />
-      <entry key="D1" value="64.19783905593559" />
-      <entry key="W1" value="66.55048283976606" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.000000000983253" />
+      <entry key="S10" value="1.000088052261975" />
+      <entry key="S30" value="1.2285906222995921" />
+      <entry key="S60" value="2.7073119445186102" />
+      <entry key="M2" value="5.699851741697544" />
+      <entry key="M5" value="9.729417440530334" />
+      <entry key="M10" value="13.358424377564381" />
+      <entry key="M15" value="17.314430367959066" />
+      <entry key="M30" value="27.737712316735774" />
+      <entry key="H1" value="39.88399686693135" />
+      <entry key="H2" value="50.20125099514084" />
+      <entry key="H4" value="57.31673564531605" />
+      <entry key="D1" value="66.1147154299049" />
+      <entry key="W1" value="68.53817280351052" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="3.0093428516328888E-258" />
-      <entry key="S2" value="4.165027923004704E-65" />
-      <entry key="S5" value="1.7694861468444804E-26" />
-      <entry key="S10" value="1.3302203377051789E-13" />
-      <entry key="S30" value="5.104750587871383E-5" />
-      <entry key="S60" value="0.007144753731145239" />
-      <entry key="M2" value="0.08452664509576403" />
-      <entry key="M5" value="0.37221882699122316" />
-      <entry key="M10" value="0.6116035730602932" />
-      <entry key="M15" value="0.7382922347246182" />
-      <entry key="M30" value="1.0865967496408355" />
-      <entry key="H1" value="1.7667393711667343" />
-      <entry key="H2" value="2.5525736988915244" />
-      <entry key="H4" value="3.1656551493000578" />
-      <entry key="D1" value="3.842414511665043" />
-      <entry key="W1" value="3.9769860405176383" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="4.83193298227416E-89" />
+      <entry key="S5" value="4.716809763853751E-36" />
+      <entry key="S10" value="2.1718217615296494E-18" />
+      <entry key="S30" value="1.2950147852457726E-6" />
+      <entry key="S60" value="0.001137987163919599" />
+      <entry key="M2" value="0.03373406533342225" />
+      <entry key="M5" value="0.257767616669292" />
+      <entry key="M10" value="0.508961608038051" />
+      <entry key="M15" value="0.6531881649801612" />
+      <entry key="M30" value="1.0220529707393184" />
+      <entry key="H1" value="1.713464018154917" />
+      <entry key="H2" value="2.513793164037641" />
+      <entry key="H4" value="3.141515657743702" />
+      <entry key="D1" value="3.837515577491838" />
+      <entry key="W1" value="3.976261286146905" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.8293382018245382" />
-      <entry key="MS500" value="1.076628371919899" />
-      <entry key="S2" value="1.6814627820660333" />
-      <entry key="S5" value="2.6585270542379096" />
-      <entry key="S10" value="4.370718441222459" />
-      <entry key="S30" value="7.996084909824958" />
-      <entry key="S60" value="9.717020376002878" />
-      <entry key="M2" value="10.855106594767735" />
-      <entry key="M5" value="11.974455237693167" />
-      <entry key="M10" value="14.460441794000342" />
-      <entry key="M15" value="18.17692278463315" />
-      <entry key="M30" value="28.511919218378466" />
-      <entry key="H1" value="40.859090189712624" />
-      <entry key="H2" value="51.51243678327151" />
-      <entry key="H4" value="58.91487946573425" />
-      <entry key="D1" value="68.04020491250557" />
-      <entry key="W1" value="70.52746165963877" />
+      <entry key="MS100" value="0.7320428479728127" />
+      <entry key="MS500" value="0.9395227492140118" />
+      <entry key="S2" value="0.984525173337414" />
+      <entry key="S5" value="0.9937810942977857" />
+      <entry key="S10" value="0.9969733837701531" />
+      <entry key="S30" value="1.2271808425871173" />
+      <entry key="S60" value="2.706443465093117" />
+      <entry key="M2" value="5.731040392974152" />
+      <entry key="M5" value="9.984918180747142" />
+      <entry key="M10" value="13.865751393602297" />
+      <entry key="M15" value="17.966335046876566" />
+      <entry key="M30" value="28.758895735891734" />
+      <entry key="H1" value="41.596836599528814" />
+      <entry key="H2" value="52.71462575670671" />
+      <entry key="H4" value="60.458000394634716" />
+      <entry key="D1" value="69.9521808835233" />
+      <entry key="W1" value="72.5144266514582" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -133,7 +148,7 @@
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "git-widget-placeholder": "master",
     "junie.onboarding.icon.badge.shown": "true",
-    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/illustrations",
+    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Selection_soft_selection/Similarity_based",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -149,11 +164,11 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
-      <recent name="$PROJECT_DIR$/ISR_Visibility/illustrations" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness/Extent_Uniform_Knowledge" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Selection_fixed_num_10" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Similarity_based" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Similarity_based" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Rank_based" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Dissimilarity_based" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/ISR_Visibility" />
@@ -664,7 +679,8 @@
       <workItem from="1795768229457" duration="8346000" />
       <workItem from="1795786298066" duration="13000" />
       <workItem from="1795856297234" duration="2014000" />
-      <workItem from="1795877452912" duration="2315000" />
+      <workItem from="1795877452912" duration="2337000" />
+      <workItem from="1795933246452" duration="3752000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1009,7 +1025,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="678" />
+    <option name="localTasksCounter" value="679" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
