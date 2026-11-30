@@ -171,7 +171,7 @@ if __name__ == '__main__':
     # Match the extent experiment's grid. With 100 senders, v=0.0 and
     # v=0.01 expose zero and one sender, respectively; ranking has no effect.
     # Reuse those two existing random-evaluation results when plotting.
-    visibility_extent_list = [0.02, 0.04, 0.08,
+    visibility_extent_list = [0.0, 0.01, 0.02, 0.04, 0.08,
                               0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 
     # Visibility frequency: sender solutions become visible every x periods.
