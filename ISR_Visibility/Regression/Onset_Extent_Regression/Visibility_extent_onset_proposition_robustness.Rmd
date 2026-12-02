@@ -1,0 +1,312 @@
+---
+title: "Robustness of Propositions 1 and 2"
+output:
+  html_document:
+    toc: true
+    number_sections: true
+    code_folding: hide
+params:
+  data_path: "/Volumes/T7/data/gst-1010-26/Regression/Onset_Extent_Regression/visibility_timing_extent_results_20261112_200315/visibility_timing_extent_runs.csv"
+  output_dir: "extent_onset_analysis_outputs"
+---
+
+# Setup and data import
+
+```{r setup, message=FALSE}
+# install.packages(c("rmarkdown", "knitr", "data.table", "fixest"))
+library(data.table)
+library(fixest)
+knitr::opts_chunk$set(message = FALSE, warning = TRUE)
+setFixest_nthreads(2)
+
+out_dir <- params$output_dir
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+if (!file.exists(params$data_path)) stop("CSV not found: ", params$data_path)
+dat <- fread(params$data_path, na.strings = c("", "NA", "NaN", "nan"))
+
+outcomes <- c("breakthrough_rank", "pairwise_diversity", "adopted_solution_fitness")
+headers <- c("(1) Best rank", "(2) Dispersion", "(3) Orientation")
+required_cols <- c("Extent", "Onset", "K", "landscape_id", "landscape_repetition",
+                   "solver_reset", outcomes)
+stopifnot(all(required_cols %in% names(dat)), nrow(dat) > 0L)
+stopifnot(all(vapply(dat[, ..outcomes], is.numeric, logical(1))))
+
+# Verify the landscape clustering structure; use only one simulation invocation.
+design_cols <- setdiff(required_cols, outcomes)
+stopifnot(!anyNA(dat[, ..design_cols]))
+dat[, Extent := round(Extent, 10)]
+expected_extents <- (1:10)/10
+expected_onsets <- c(0, 10, 20, 30, 40, 50, 75, 100, 200, 250, 270, 280, 290)
+stopifnot(all(dat$Extent %in% expected_extents),
+          all(dat$Onset %in% expected_onsets), all(dat$K %in% 9:17),
+          all(dat$solver_reset %in% 0:4), all(dat$landscape_repetition %in% 0:199))
+if (anyDuplicated(dat, by = c("landscape_id", "solver_reset"))) {
+  stop("Duplicate landscape/reset keys: do not merge invocations with reused IDs.")
+}
+cluster_map <- dat[, .(n = .N, n_e = uniqueN(Extent), n_t = uniqueN(Onset),
+                       n_k = uniqueN(K), n_rep = uniqueN(landscape_repetition)),
+                   by = landscape_id]
+if (cluster_map[, any(n_e != 1L | n_t != 1L | n_k != 1L | n_rep != 1L)]) {
+  stop("A landscape ID maps to more than one configuration or repetition.")
+}
+if (nrow(unique(dat, by = c("Extent", "Onset", "K", "landscape_repetition"))) !=
+    nrow(cluster_map)) stop("A design-cell repetition maps to multiple landscape IDs.")
+cell_counts <- dat[, .N, by = .(Extent, Onset, K)]
+if (nrow(dat) != 1170000L || nrow(cluster_map) != 234000L ||
+    any(cluster_map$n != 5L) || nrow(cell_counts) != 1170L || any(cell_counts$N != 1000L)) {
+  warning("Incomplete or unbalanced factorial design; estimates use available observations.")
+}
+for (y in outcomes) dat[!is.finite(get(y)), (y) := NA_real_]
+stopifnot(all(is.na(dat$breakthrough_rank) |
+                (dat$breakthrough_rank >= 1 & dat$breakthrough_rank <= 2^18 &
+                 dat$breakthrough_rank == floor(dat$breakthrough_rank))),
+          all(is.na(dat$pairwise_diversity) |
+                (dat$pairwise_diversity >= -1e-10 & dat$pairwise_diversity <= 1+1e-10)))
+# Missing orientation (no adoption) is excluded only from orientation models.
+cat(format(nrow(dat), big.mark = ","), "solver resets across",
+    format(nrow(cluster_map), big.mark = ","), "landscapes.\n")
+
+# Preserve scaling used in the original notebook.
+dat[, `:=`(e = (Extent - 0.5)/0.1, t = (Onset - 100)/100)]
+dat[, `:=`(e2 = e^2, t2 = t^2)]
+```
+
+# Proposition-specific regression specifications
+
+We estimate six OLS models, one per proposition component. For each outcome,
+the focal visibility dimension enters linearly or quadratically according to the
+proposition; the other dimension enters as categorical fixed effects. All
+models also include complexity ($K$) fixed effects and standard errors clustered
+by `landscape_id`. The landscape is the independent simulation unit; landscape
+fixed effects would absorb the design variables.
+
+Extent is centered at 0.5 and measured per 0.1 increase; onset is centered at
+period 100 and measured per 100 periods. Lower best rank indicates better
+breakthrough discovery. Orientation is conditional on successful adoption.
+
+Proposition 1(a,c) predicts U-shaped dispersion and breakthrough discovery
+(inverted U for measured rank); Proposition 1(b) predicts increasing orientation.
+Proposition 2(b,c) predicts inverted U-shaped orientation and breakthrough
+discovery (U for measured rank). Proposition 2(a) describes initial stability
+or modest growth in dispersion followed by a late decline. Following the
+requested simplification, we estimate a linear onset--dispersion model rather
+than impose a U-shape. Its coefficient describes the average linear trend,
+not a formal test of initial stability or a late drop.
+
+The extent grid begins at 0.1, beyond the manuscript's original turning points
+(roughly 0.04 for dispersion and 0.08 for breakthrough rank). Consequently,
+extent U-tests are restricted to the observed positive range and cannot
+establish the initial deterioration or comparisons with searching apart.
+These additive models test common effects controlling for the other dimension,
+not whether the shape persists at every configuration.
+
+```{r regressions}
+# +1 = U of measured outcome; -1 = inverted U; NA = linear model.
+shape_direction <- list(Extent = c(-1, 1, NA_real_),
+                        Onset = c(1, NA_real_, -1))
+fit_model <- function(y, focal, direction) {
+  d <- dat[is.finite(get(y))]
+  G <- uniqueN(d$landscape_id)
+  if (G < 2L || uniqueN(d[[y]]) < 2L) stop("Insufficient variation: ", y)
+  term <- if (focal == "Extent") "e" else "t"
+  terms <- if (is.na(direction)) term else c(term, paste0(term, "2"))
+  other <- if (focal == "Extent") "Onset" else "Extent"
+  fml <- as.formula(paste(y, "~", paste(terms, collapse = " + "), "|", other, "+ K"))
+  m <- feols(fml, data = d, vcov = ~landscape_id, fixef.rm = "none", lean = TRUE)
+  if (!all(terms %in% names(coef(m)))) stop("Collinear focal terms: ", focal, "/", y)
+  list(model = m, focal = focal, outcome = y, direction = direction, terms = terms,
+       N = nobs(m), G = G, r2 = unname(r2(m, "r2")), bounds = range(d[[focal]]))
+}
+fits <- setNames(lapply(names(shape_direction), function(focal) {
+  Map(function(y, direction) fit_model(y, focal, direction), outcomes, shape_direction[[focal]])
+}), names(shape_direction))
+```
+
+# Formal tests of nonlinear relationships
+
+For the four quadratic specifications only, we use the intersection-union
+U-test of Lind and Mehlum (2010, *Oxford Bulletin of Economics and Statistics*,
+72, 109--118). Both endpoint slopes must have significantly opposite signs in
+the predicted direction. The joint p-value is the larger of the two one-sided
+p-values. Inference uses the model's landscape-clustered covariance matrix
+and $G-1$ degrees of freedom, where $G$ is the number of landscapes.
+Turning points are reported in original units, with 95% Fieller confidence
+intervals when bounded. Tests use each outcome's observed focal range.
+
+```{r shape-tests}
+# Fieller inversion of the confidence set for the zero of b1 + 2*b2*x.
+fieller <- function(b, V, df) {
+  q <- qt(.975, df)
+  A <- 4*(b[2]^2 - q^2*V[2,2])
+  B <- 4*(b[1]*b[2] - q^2*V[1,2])
+  C <- b[1]^2 - q^2*V[1,1]
+  D <- B^2 - 4*A*C
+  if (!all(is.finite(c(A,B,C,D))) || A <= 0 || D < 0)
+    return(c(NA_real_, NA_real_))
+  sort(c((-B-sqrt(D))/(2*A), (-B+sqrt(D))/(2*A)))
+}
+shape_test <- function(fit) {
+  if (is.na(fit$direction)) return(NULL)  # No quadratic or U-test in linear models.
+  b <- coef(fit$model)[fit$terms]
+  V <- vcov(fit$model)[fit$terms, fit$terms, drop = FALSE]
+  df <- fit$G - 1L
+  center <- if (fit$focal == "Extent") .5 else 100
+  scale <- if (fit$focal == "Extent") .1 else 100
+  x <- (fit$bounds - center)/scale
+  L <- cbind(1, 2*x)
+  slope <- drop(L %*% b)
+  se <- sqrt(pmax(diag(L %*% V %*% t(L)), 0))
+  p <- pt(c(-fit$direction, fit$direction)*slope/se, df = df, lower.tail = FALSE)
+  turn <- if (b[2] == 0) NA_real_ else unname(center - scale*b[1]/(2*b[2]))
+  ci <- center + scale*fieller(b, V, df)
+  inside <- is.finite(turn) && turn > fit$bounds[1] && turn < fit$bounds[2]
+  joint_p <- if (all(is.finite(p))) max(p) else NA_real_
+  list(slope = slope, se = se, p = p, joint_p = joint_p, turn = turn, ci = ci,
+       inside = inside, supported = if (is.na(joint_p)) NA else inside && joint_p < .05)
+}
+shapes <- lapply(fits, function(group) lapply(group, shape_test))
+```
+
+# Robustness table for Propositions 1 and 2
+
+The single table below reports the six regression specifications in two panels.
+Coefficients and endpoint slopes use **four decimal places**; clustered
+standard errors use **five decimal places**. Stars refer to two-sided
+coefficient tests and are calculated before rounding. The U-test uses its own
+one-sided joint p-value. Dashes indicate nonapplicable tests, not zero effects.
+The complete LaTeX source is displayed immediately after the table.
+
+```{r robustness-table, results='asis', echo=FALSE}
+fmt <- function(x, digits = 4L) {
+  ifelse(is.finite(x), sprintf(paste0("%.", digits, "f"),
+                             ifelse(abs(x) < .5*10^(-digits), 0, x)), "--")
+}
+fmt_se <- function(x) fmt(x, 5L)
+fmt_p <- function(x) ifelse(is.finite(x), ifelse(x < .0001, "<0.0001", fmt(x)), "--")
+stars <- function(p) ifelse(is.na(p), "", ifelse(p < .01, "***", ifelse(p < .05, "**", ifelse(p < .1, "*", ""))))
+fmt_count <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+coef_cell <- function(fit, term, se = FALSE) {
+  if (!term %in% fit$terms) return("--")
+  ct <- fit$model$coeftable
+  if (se) paste0("(", fmt_se(ct[term, 2]), ")") else
+    paste0(fmt(ct[term, 1]), stars(ct[term, 4]))
+}
+rows <- list()
+add <- function(label, values = rep("", 3L), panel = FALSE) {
+  rows[[length(rows)+1L]] <<- list(label = label, values = as.character(values), panel = panel)
+}
+for (focal in names(fits)) {
+  group <- fits[[focal]]
+  tests <- shapes[[focal]]
+  term <- if (focal == "Extent") "e" else "t"
+  other <- if (focal == "Extent") "Onset" else "Extent"
+  add(if (focal == "Extent") "Panel A. Extent (Proposition 1)" else "Panel B. Onset (Proposition 2)", panel = TRUE)
+  add(focal, vapply(group, coef_cell, character(1), term = term))
+  add("", vapply(group, coef_cell, character(1), term = term, se = TRUE))
+  add(paste(focal, "squared"), vapply(group, coef_cell, character(1), term = paste0(term,"2")))
+  add("", vapply(group, coef_cell, character(1), term = paste0(term,"2"), se = TRUE))
+  add("Expected shape (measured outcome)", vapply(group, function(f) {
+    if (is.na(f$direction)) return("Linear")
+    if (f$direction == 1) "U" else "Inverted U"
+  }, character(1)))
+  shape_row <- function(fun) vapply(tests, function(s) if (is.null(s)) "--" else fun(s), character(1))
+  for (j in 1:2) {
+    add(if (j == 1) "Slope at lower bound" else "Slope at upper bound", shape_row(function(s) fmt(s$slope[j])))
+    add("", shape_row(function(s) paste0("(", fmt_se(s$se[j]), ")")))
+  }
+  add("Turning point (original units)", shape_row(function(s) fmt(s$turn)))
+  add("Turning point 95% CI", shape_row(function(s) {
+    if (all(is.finite(s$ci))) paste0("[", fmt(s$ci[1]), ", ", fmt(s$ci[2]), "]") else "Not bounded"
+  }))
+  add("U-test p-value", shape_row(function(s) fmt_p(s$joint_p)))
+  add(paste(other, "fixed effects"), rep("Yes", 3))
+  add("Complexity (K) fixed effects", rep("Yes", 3))
+  add("Observations", vapply(group, function(f) fmt_count(f$N), character(1)))
+  add("Landscape clusters", vapply(group, function(f) fmt_count(f$G), character(1)))
+  add("R-squared", vapply(group, function(f) fmt(f$r2), character(1)))
+}
+# HTML table (escape < in p-values, and use explicit HTML superscripts).
+html_escape <- function(x) {
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  gsub(">", "&gt;", x, fixed = TRUE)
+}
+html_value <- function(x) sub("(\\*+)$", "<sup>\\1</sup>", html_escape(x))
+cat('<table class="table table-condensed" style="width:100%">\n',
+    '<caption>Robustness of the Effects of Visibility Extent and Onset</caption>\n',
+    '<thead><tr><th>Variables and tests</th>',
+    paste0('<th style="text-align:right">', html_escape(headers), '</th>', collapse = ""),
+    '</tr></thead><tbody>\n', sep = "")
+for (r in rows) {
+  if (r$panel) cat('<tr><td colspan="4"><strong>', html_escape(r$label), '</strong></td></tr>\n', sep = "") else
+    cat('<tr><td>', html_escape(r$label), '</td>',
+        paste0('<td style="text-align:right">', html_value(r$values), '</td>', collapse = ""), '</tr>\n', sep = "")
+}
+cat('</tbody></table>\n\n')
+
+# One manuscript-ready LaTeX table, using only booktabs.
+tex_label <- function(x) {
+  switch(x, "Extent squared" = "Extent$^2$", "Onset squared" = "Onset$^2$",
+         "R-squared" = "$R^2$", "Complexity (K) fixed effects" = "$K$ fixed effects",
+         "Turning point 95% CI" = "Turning point 95\\% CI", x)
+}
+tex_value <- function(x) {
+  x[x == "<0.0001"] <- "$<0.0001$"
+  sub("(\\*+)$", "$^{\\1}$", x)
+}
+endrow <- " \\\\"
+tex_rows <- vapply(rows, function(r) {
+  if (r$panel) return(paste0("\\midrule\n\\multicolumn{4}{l}{\\textit{", r$label, "}}", endrow))
+  paste0(paste(c(tex_label(r$label), tex_value(r$values)), collapse = " & "), endrow)
+}, character(1))
+# Avoid a duplicate midrule before Panel A.
+tex_rows[1] <- sub("^\\\\midrule\n", "", tex_rows[1])
+note <- paste(
+  "\\textit{Notes:} Standard errors clustered at the landscape level are in parentheses.",
+  "Extent is centered at 0.5 and scaled by 0.1; onset is centered at 100 and scaled by 100.",
+  "Lower ranks indicate better breakthrough discovery. Orientation is conditional on adoption.",
+  "Stars denote two-sided coefficient tests: $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.",
+  "The U-test uses the larger of the two directional endpoint-slope p-values (Lind and Mehlum 2010).",
+  "Endpoint slopes are in scaled units; turning points and Fieller intervals are in original units.",
+  "The extent grid excludes zero and the original turning points below 0.1.",
+  "The linear onset--dispersion model tests only the average linear trend.",
+  "Dashes indicate nonapplicable entries."
+)
+tex <- c("% Requires \\usepackage{booktabs}.", "\\begin{table}[htbp]", "\\centering",
+         "\\caption{Robustness of the Effects of Visibility Extent and Onset}",
+         "\\label{tab:robust_visibility_extent_onset}", "\\footnotesize", "\\setlength{\\tabcolsep}{4pt}",
+         "\\begin{tabular}{lrrr}", "\\toprule",
+         paste0(paste(c("Variables and tests", headers), collapse = " & "), endrow), "\\midrule",
+         tex_rows, "\\bottomrule", "\\end{tabular}", "\\par\\smallskip",
+         "\\begin{minipage}{\\linewidth}", "\\footnotesize", note,
+         "\\end{minipage}", "\\end{table}")
+tex_path <- file.path(out_dir, "manuscript_propositions_1_2_robustness.tex")
+writeLines(tex, tex_path)
+cat("\n\n**Copyable LaTeX:** `manuscript_propositions_1_2_robustness.tex`\n\n```latex\n",
+    paste(tex, collapse = "\n"), "\n```\n\n", sep = "")
+
+# Save full-precision numerical results (one machine-readable file, no extra table).
+raw <- rbindlist(lapply(names(fits), function(focal) {
+  rbindlist(lapply(seq_along(fits[[focal]]), function(j) {
+    f <- fits[[focal]][[j]]; s <- shapes[[focal]][[j]]; ct <- f$model$coeftable
+    result <- data.table(Focal=focal, Outcome=f$outcome, Statistic=rownames(ct),
+                         Estimate=ct[,1], Cluster_SE=ct[,2], P_value=ct[,4],
+                         N=f$N, G=f$G, R2=f$r2)
+    if (!is.null(s)) result <- rbind(result, data.table(
+      Focal=focal, Outcome=f$outcome,
+      Statistic=c("Lower slope", "Upper slope", "Turning point", "Turning CI lower", "Turning CI upper", "U-test p", "Turning point inside observed range"),
+      Estimate=c(s$slope, s$turn, s$ci, NA_real_, as.numeric(s$inside)),
+      Cluster_SE=c(s$se, rep(NA_real_,5)), P_value=c(s$p, rep(NA_real_,3), s$joint_p, NA_real_),
+      N=f$N, G=f$G, R2=f$r2))
+    result
+  }))
+}))
+fwrite(raw, file.path(out_dir, "propositions_1_2_full_precision.csv"))
+```
+
+Interpret the U-tests only for their observed ranges: a significant quadratic
+coefficient is not sufficient without the predicted opposite endpoint slopes.
+A linear coefficient is evidence of an average linear association, not a
+monotonicity test. In particular, the extent experiment cannot establish the
+full U-shape from zero visibility, and the onset--dispersion regression cannot
+by itself establish the plateau and late decline described in Proposition 2(a).
