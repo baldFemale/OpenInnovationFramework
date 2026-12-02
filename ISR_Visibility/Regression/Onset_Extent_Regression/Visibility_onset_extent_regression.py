@@ -150,7 +150,8 @@ if __name__ == '__main__':
     knowledge_breadth = 12
 
     # Factorial interaction design: Extent > 0, crossed with all onsets.
-    visibility_extent_list = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    visibility_extent_list = [0.0, 0.01, 0.02, 0.04, 0.06, 0.08,
+                              0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     visibility_start_list = [0, 10, 20, 30, 40, 50, 75, 100, 200, 250, 270, 280, 290]
 
     visibility_interval = 10

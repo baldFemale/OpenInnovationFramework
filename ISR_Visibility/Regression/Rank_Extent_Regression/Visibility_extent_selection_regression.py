@@ -172,7 +172,7 @@ if __name__ == '__main__':
     performance_selection_list = [0, 1]
     visibility_interval = 10
 
-    visibility_extent_list = [0.0, 0.01, 0.02, 0.04, 0.08,
+    visibility_extent_list = [0.0, 0.01, 0.02, 0.04, 0.06, 0.08,
                               0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     # Match the extent and rank-selection scripts: first exposure after step 10.
     # The regression template uses zero-based period indices (9, 19, ..., 299).

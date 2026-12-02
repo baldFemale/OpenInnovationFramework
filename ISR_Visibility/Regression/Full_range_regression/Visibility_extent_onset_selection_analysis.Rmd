@@ -1,0 +1,198 @@
+---
+title: "Robustness of Visibility Design across Parameterizations"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+params:
+  data_path: "visibility_extent_onset_selection_runs.csv"
+  table_dir: "regression_tables"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+# Install once if needed: install.packages(c("data.table", "fixest", "knitr", "rmarkdown"))
+library(data.table)
+library(fixest)
+library(knitr)
+```
+
+# Data and experimental coverage
+
+Set `data_path` to the complete CSV path in the YAML header, or pass it to
+`rmarkdown::render()` via `params`. Each row is one independent crowd reset
+conditional on its landscape. Complexity fixed effects are included in all
+regressions; standard errors are clustered by landscape ID.
+
+```{r load-data, warning=TRUE}
+stopifnot(file.exists(params$data_path))
+df <- fread(params$data_path, na.strings = c("", "nan", "NaN", "NA"))
+required <- c("Extent", "Onset", "PerformanceSelection", "K", "landscape_id",
+              "solver_reset", "breakthrough_rank", "pairwise_diversity",
+              "adopted_solution_fitness")
+stopifnot(all(required %in% names(df)))
+stopifnot(!anyNA(df$Extent), !anyNA(df$K), !anyNA(df$landscape_id),
+          !anyNA(df$solver_reset), all(df$Extent >= 0 & df$Extent <= 1))
+stopifnot(!anyDuplicated(df, by = c("landscape_id", "solver_reset")))
+# Each landscape must belong to exactly one experimental configuration.
+landscape_cells <- unique(df[, .(landscape_id, Extent, Onset, PerformanceSelection, K)])
+stopifnot(!anyDuplicated(landscape_cells$landscape_id))
+rm(landscape_cells)
+
+# Extent = 0 is a separate benchmark: onset/selection do not exist.
+benchmark <- df[Extent == 0]
+reg <- df[Extent > 0]
+stopifnot(nrow(reg) > 0, !anyNA(reg$Onset),
+          all(reg$Onset >= 0 & reg$Onset < 300),
+          all(reg$PerformanceSelection %in% c(0, 1)))
+# Divide onset by 100: a unit represents 100 search periods.
+reg[, Onset_scaled := Onset / 100]
+
+coverage <- reg[, .(Runs = .N, Landscapes = uniqueN(landscape_id)),
+                by = .(Extent, Onset, PerformanceSelection, K)]
+expected_extents <- c(.01,.02,.04,.06,.08,.1,.2,.3,.4,.5,.6,.7,.8,.9,1)
+expected_onsets <- c(0,10,20,30,40,50,75,100,200,250,270,280,290)
+expected_cells <- CJ(Extent = expected_extents, Onset = expected_onsets,
+                     PerformanceSelection = 0:1, K = 9:17)
+missing_cells <- fsetdiff(expected_cells, coverage[, .(Extent, Onset, PerformanceSelection, K)])
+if (nrow(missing_cells) > 0L) {
+  warning("Some intended factorial configurations are absent.", immediate. = TRUE)
+}
+if (uniqueN(coverage$Runs) > 1L) {
+  warning("Unequal replication across observed configurations.", immediate. = TRUE)
+}
+kable(data.frame(
+  Metric = c("Positive-extent observations", "Positive-extent landscapes",
+             "Observed factorial cells (including K)", "Missing planned cells",
+             "Min. runs per observed cell", "Max. runs per observed cell",
+             "Search-apart observations", "Positive-extent runs with no adoption measure"),
+  Value = c(nrow(reg), uniqueN(reg$landscape_id), nrow(coverage), nrow(missing_cells),
+            min(coverage$Runs), max(coverage$Runs), nrow(benchmark),
+            sum(is.na(reg$adopted_solution_fitness)))
+))
+```
+
+# Additive nonlinear regression
+
+For each outcome, estimate
+
+$$Y_{ij}=\beta_0+\beta_1 E+\beta_2 E^2+\beta_3 O+\beta_4 O^2+\beta_5 S+\gamma_K+\varepsilon_{ij},$$
+
+where $O$ is onset divided by 100, $S=0$ is random evaluation and $S=1$ is
+performance-based evaluation. No treatment interaction terms are included.
+The estimands describe common conditional patterns across the factorial grid,
+not invariance at every individual configuration. Breakthrough rank is in its
+original units (lower is better). Orientation is conditional on at least one
+adoption; runs without adoption have an undefined mean adopted fitness.
+
+```{r models}
+fit <- function(outcome) {
+  f <- as.formula(paste0(outcome,
+    " ~ Extent + I(Extent^2) + Onset_scaled + I(Onset_scaled^2) + PerformanceSelection | K"))
+  feols(f, data = reg, vcov = ~landscape_id)
+}
+m_rank <- fit("breakthrough_rank")
+m_dispersion <- fit("pairwise_diversity")
+m_orientation <- fit("adopted_solution_fitness")
+models <- list("Breakthrough rank" = m_rank,
+               "Dispersion" = m_dispersion, "Orientation" = m_orientation)
+```
+
+# Main regression table
+
+Coefficients with landscape-clustered standard errors in parentheses. Stars:
+`*` p < .10; `**` p < .05; `***` p < .01. The sample size may differ for
+orientation because its value is undefined in the absence of adoption.
+
+```{r regression-table}
+terms <- c("Extent", "I(Extent^2)", "Onset_scaled", "I(Onset_scaled^2)",
+           "PerformanceSelection")
+labels <- c("Extent", "Extent squared", "Onset (per 100 periods)",
+            "Onset squared", "Performance-based selection")
+format_column <- function(m) {
+  ct <- coeftable(m)
+  stopifnot(all(terms %in% rownames(ct)))
+  vals <- ct[terms, , drop = FALSE]
+  stars <- ifelse(vals[,4] < .01, "***", ifelse(vals[,4] < .05, "**",
+                    ifelse(vals[,4] < .10, "*", "")))
+  b <- paste0(formatC(vals[,1], digits = 6, format = "fg", flag = "#"), stars)
+  se <- paste0("(", formatC(vals[,2], digits = 6, format = "fg", flag = "#"), ")")
+  # With one-way clustering, fixest reports the actual number of included clusters.
+  n_clusters <- uniqueN(reg$landscape_id[fixest::obs(m)])
+  c(as.vector(rbind(b, se)), "Yes", "Yes", format(nobs(m), big.mark = ","),
+    format(n_clusters, big.mark = ","), sprintf("%.4f", r2(m, "r2")))
+}
+regression_table <- data.frame(
+  Term = c(as.vector(rbind(labels, rep("", length(labels)))),
+           "Complexity FE", "Landscape-clustered SE", "Observations",
+           "Landscape clusters", "R-squared"), check.names = FALSE)
+for (nm in names(models)) regression_table[[nm]] <- format_column(models[[nm]])
+kable(regression_table, align = c("l", "r", "r", "r"),
+      caption = "Robustness across visibility design parameterizations")
+
+dir.create(params$table_dir, showWarnings = FALSE, recursive = TRUE)
+fwrite(regression_table, file.path(params$table_dir, "visibility_regression_table.csv"))
+writeLines(as.character(kable(regression_table, format = "latex", booktabs = TRUE,
+  align = c("l", "r", "r", "r"), caption = "Robustness across visibility design parameterizations")),
+  file.path(params$table_dir, "visibility_regression_table.tex"))
+```
+
+# Nonlinear pattern diagnostics
+
+A quadratic coefficient alone is not sufficient to establish a U-shape or
+inverted U-shape. Report the implied turning point and marginal slopes at
+both observed boundaries, with pointwise 95% cluster-robust normal-approximation
+confidence intervals. Onset slopes are per 100 periods; turning points are
+converted back to search periods. These are descriptive diagnostics, not a formal
+joint U-shape test.
+
+```{r shape-diagnostics}
+shape <- function(m, outcome, variable, raw_scale = 1) {
+  linear <- variable
+  quadratic <- paste0("I(", variable, "^2)")
+  b <- coef(m)[c(linear, quadratic)]
+  V <- vcov(m)[c(linear, quadratic), c(linear, quadratic), drop = FALSE]
+  bounds <- range(reg[[variable]])
+  slopes <- lapply(bounds, function(x) {
+    g <- c(1, 2*x)
+    est <- sum(g*b)
+    se <- sqrt(drop(t(g) %*% V %*% g))
+    c(Slope = est, Lower = est - 1.96*se, Upper = est + 1.96*se)
+  })
+  turning <- if (b[2] != 0) unname(-b[1]/(2*b[2])) else NA_real_
+  data.frame(Outcome = outcome, Dimension = ifelse(variable == "Extent", "Extent", "Onset"),
+             Turning_point = turning*raw_scale,
+             Inside_range = !is.na(turning) && turning > bounds[1] && turning < bounds[2],
+             Low_slope = slopes[[1]][1], Low_CI_lower = slopes[[1]][2], Low_CI_upper = slopes[[1]][3],
+             High_slope = slopes[[2]][1], High_CI_lower = slopes[[2]][2], High_CI_upper = slopes[[2]][3],
+             row.names = NULL)
+}
+shape_table <- rbindlist(lapply(names(models), function(nm) {
+  rbind(shape(models[[nm]], nm, "Extent"),
+        shape(models[[nm]], nm, "Onset_scaled", 100))
+}))
+kable(shape_table, digits = 5)
+fwrite(shape_table, file.path(params$table_dir, "visibility_shape_diagnostics.csv"))
+```
+
+# Search-apart benchmark
+
+The following descriptive comparison contrasts searching apart with full
+visibility, averaging over onset, selection and K in the balanced factorial
+sample. It is not an adjusted regression contrast and has no confidence interval.
+The orientation measure is undefined for searching apart.
+
+```{r benchmark}
+if (nrow(benchmark) > 0L) {
+  baseline <- benchmark[, .(Configuration = "Searching apart",
+    Runs = .N, Mean_rank = mean(breakthrough_rank, na.rm = TRUE),
+    Mean_dispersion = mean(pairwise_diversity, na.rm = TRUE))]
+  full <- reg[Extent == 1, .(Configuration = "Full visibility (all onsets/rules)",
+    Runs = .N, Mean_rank = mean(breakthrough_rank, na.rm = TRUE),
+    Mean_dispersion = mean(pairwise_diversity, na.rm = TRUE))]
+  kable(rbind(baseline, full), digits = 5)
+} else {
+  cat("No search-apart benchmark is present in this CSV.")
+}
+```

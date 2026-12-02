@@ -1,0 +1,418 @@
+---
+title: "Robustness of Propositions 1 and 2"
+output:
+  html_document:
+    toc: true
+    number_sections: true
+    code_folding: hide
+params:
+  data_path: "/Volumes/T7/data/gst-1010-26/Regression/Onset_Extent_Regression/visibility_timing_extent_results_20261112_200315/visibility_timing_extent_runs.csv"
+  output_dir: "extent_onset_analysis_outputs"
+---
+
+# Setup and data import
+
+```{r setup, message=FALSE}
+# install.packages(c("data.table", "fixest", "knitr", "kableExtra"))
+library(data.table)
+library(fixest)
+library(knitr)
+library(kableExtra)
+
+knitr::opts_chunk$set(message = FALSE, warning = TRUE)
+setFixest_nthreads(2)
+
+out_dir <- params$output_dir
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+if (!file.exists(params$data_path)) stop("CSV not found: ", params$data_path)
+
+dat <- fread(params$data_path, na.strings = c("", "NA", "NaN", "nan"))
+required_cols <- c(
+  "Extent", "Onset", "K", "landscape_id", "landscape_repetition",
+  "solver_reset", "breakthrough_rank", "pairwise_diversity", "adopted_solution_fitness"
+)
+stopifnot(all(required_cols %in% names(dat)), nrow(dat) > 0L)
+
+# Use negative rank so that higher values indicate better breakthrough discovery.
+dat[, breakthrough_neg_rank := -breakthrough_rank]
+
+# Preserve the scaling used previously.
+dat[, `:=`(
+  e  = (Extent - 0.5) / 0.1,
+  e2 = ((Extent - 0.5) / 0.1)^2,
+  t  = (Onset - 100) / 100,
+  t2 = ((Onset - 100) / 100)^2
+)]
+
+# Basic checks.
+for (v in c("breakthrough_neg_rank", "pairwise_diversity", "adopted_solution_fitness")) {
+  dat[!is.finite(get(v)), (v) := NA_real_]
+}
+cluster_map <- dat[, .N, by = landscape_id]
+cat(format(nrow(dat), big.mark = ","), "solver resets across",
+    format(nrow(cluster_map), big.mark = ","), "landscapes.\n")
+```
+
+# Proposition-specific models
+
+The table below focuses only on the robustness checks that correspond directly to
+**Proposition 1** and **Proposition 2**.
+
+- **Proposition 1 (Extent):**
+  - Breakthrough discovery: U-shaped
+  - Dispersion: U-shaped
+  - Orientation: positive linear effect
+- **Proposition 2 (Onset):**
+  - Breakthrough discovery: inverted U-shaped
+  - Dispersion: linear trend only (per your instruction)
+  - Orientation: inverted U-shaped
+
+All models include fixed effects for the nonfocal visibility dimension and for
+problem complexity ($K$), with standard errors clustered by `landscape_id`.
+Breakthrough discovery is operationalized as $-\mathrm{Rank}$, the negative
+rank of the highest-fitness solution reached by recipients; higher values
+indicate better breakthrough discovery.
+
+```{r models}
+outcome_map <- list(
+  rank = list(var = "breakthrough_neg_rank", label = "-Rank"),
+  disp = list(var = "pairwise_diversity", label = "Dispersion"),
+  ori  = list(var = "adopted_solution_fitness", label = "Orientation")
+)
+
+specs <- list(
+  p1 = list(
+    title = "Panel A. Proposition 1: Extent of Visibility",
+    focal = "Extent",
+    other = "Onset",
+    models = list(
+      rank = list(term = "e", quad = TRUE,  direction =  1),  # U-shape on -Rank
+      disp = list(term = "e", quad = TRUE,  direction =  1),  # U-shape
+      ori  = list(term = "e", quad = FALSE, direction = NA)   # linear
+    )
+  ),
+  p2 = list(
+    title = "Panel B. Proposition 2: Onset of Visibility",
+    focal = "Onset",
+    other = "Extent",
+    models = list(
+      rank = list(term = "t", quad = TRUE,  direction = -1),  # inverted U on -Rank
+      disp = list(term = "t", quad = FALSE, direction = NA),  # linear
+      ori  = list(term = "t", quad = TRUE,  direction = -1)   # inverted U
+    )
+  )
+)
+
+fit_one <- function(y, focal, other, term, quad) {
+  d <- dat[is.finite(get(y))]
+  rhs_terms <- if (quad) c(term, paste0(term, "2")) else term
+  fml <- as.formula(paste(y, "~", paste(rhs_terms, collapse = " + "), "|", other, "+ K"))
+  m <- feols(fml, data = d, vcov = ~landscape_id, fixef.rm = "none", lean = TRUE)
+  list(
+    model = m,
+    term = term,
+    quad = quad,
+    N = nobs(m),
+    G = uniqueN(d$landscape_id),
+    r2 = unname(r2(m, "r2")),
+    bounds = range(d[[focal]], na.rm = TRUE),
+    focal = focal,
+    other = other
+  )
+}
+
+fits <- list()
+for (sp in names(specs)) {
+  fits[[sp]] <- list()
+  for (nm in names(specs[[sp]]$models)) {
+    spec <- specs[[sp]]$models[[nm]]
+    fits[[sp]][[nm]] <- fit_one(
+      y = outcome_map[[nm]]$var,
+      focal = specs[[sp]]$focal,
+      other = specs[[sp]]$other,
+      term = spec$term,
+      quad = spec$quad
+    )
+    fits[[sp]][[nm]]$direction <- spec$direction
+  }
+}
+```
+
+# Shape tests for nonlinear specifications
+
+```{r shape-tests}
+fieller <- function(b, V, df) {
+  q <- qt(.975, df)
+  A <- 4 * (b[2]^2 - q^2 * V[2, 2])
+  B <- 4 * (b[1] * b[2] - q^2 * V[1, 2])
+  C <- b[1]^2 - q^2 * V[1, 1]
+  D <- B^2 - 4 * A * C
+  if (!all(is.finite(c(A, B, C, D))) || A <= 0 || D < 0) return(c(NA_real_, NA_real_))
+  sort(c((-B - sqrt(D)) / (2 * A), (-B + sqrt(D)) / (2 * A)))
+}
+
+shape_test <- function(fit_obj) {
+  if (!isTRUE(fit_obj$quad)) return(NULL)
+  b <- coef(fit_obj$model)[c(fit_obj$term, paste0(fit_obj$term, "2"))]
+  V <- vcov(fit_obj$model)[c(fit_obj$term, paste0(fit_obj$term, "2")),
+                           c(fit_obj$term, paste0(fit_obj$term, "2")), drop = FALSE]
+  df <- fit_obj$G - 1L
+  center <- if (fit_obj$focal == "Extent") 0.5 else 100
+  scale  <- if (fit_obj$focal == "Extent") 0.1 else 100
+  x_bounds <- (fit_obj$bounds - center) / scale
+  L <- cbind(1, 2 * x_bounds)
+  slope <- drop(L %*% b)
+  se <- sqrt(pmax(diag(L %*% V %*% t(L)), 0))
+  # direction = +1 for U (negative lower slope, positive upper slope);
+  # direction = -1 for inverted U (positive lower slope, negative upper slope).
+  p1 <- pt((-fit_obj$direction * slope[1]) / se[1], df = df, lower.tail = FALSE)
+  p2 <- pt((fit_obj$direction * slope[2]) / se[2], df = df, lower.tail = FALSE)
+  joint_p <- max(p1, p2)
+  turn_scaled <- -b[1] / (2 * b[2])
+  turn_original <- center + scale * turn_scaled
+  ci_scaled <- fieller(b, V, df)
+  ci_original <- center + scale * ci_scaled
+  list(
+    slope_lower = slope[1],
+    se_lower = se[1],
+    slope_upper = slope[2],
+    se_upper = se[2],
+    turn = unname(turn_original),
+    ci = ci_original,
+    p = joint_p,
+    inside = is.finite(turn_original) && turn_original > fit_obj$bounds[1] && turn_original < fit_obj$bounds[2]
+  )
+}
+
+shapes <- list()
+for (sp in names(fits)) {
+  shapes[[sp]] <- lapply(fits[[sp]], shape_test)
+}
+```
+
+# Robustness table
+
+The table is shown first in a journal-style visual format. The full LaTeX code
+appears immediately afterward for copy and paste.
+
+```{r table-build, echo=FALSE, results='asis'}
+fmt_coef <- function(x) ifelse(is.finite(x), sprintf("%.4f", x), "--")
+fmt_se   <- function(x) ifelse(is.finite(x), sprintf("%.5f", x), "--")
+fmt_p    <- function(x) ifelse(is.finite(x), ifelse(x < 1e-4, "<0.0001", sprintf("%.4f", x)), "--")
+fmt_n    <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+starify  <- function(est, p) paste0(fmt_coef(est), ifelse(is.na(p), "", ifelse(p < .01, "***", ifelse(p < .05, "**", ifelse(p < .10, "*", "")))))
+shape_label <- function(direction) {
+  if (is.na(direction)) return("Linear")
+  if (direction == 1) return("U-shaped")
+  "Inverted U-shaped"
+}
+coef_cell <- function(fit_obj, which = c("linear", "quad"), se = FALSE) {
+  which <- match.arg(which)
+  ct <- fit_obj$model$coeftable
+  nm <- if (which == "linear") fit_obj$term else paste0(fit_obj$term, "2")
+  if (!nm %in% rownames(ct)) return("--")
+  if (se) return(paste0("(", fmt_se(ct[nm, 2]), ")"))
+  starify(ct[nm, 1], ct[nm, 4])
+}
+shape_cell <- function(shape_obj, item = c("lower", "upper", "turn", "ci", "p"), se = FALSE) {
+  item <- match.arg(item)
+  if (is.null(shape_obj)) return("--")
+  if (item == "lower") return(if (se) paste0("(", fmt_se(shape_obj$se_lower), ")") else fmt_coef(shape_obj$slope_lower))
+  if (item == "upper") return(if (se) paste0("(", fmt_se(shape_obj$se_upper), ")") else fmt_coef(shape_obj$slope_upper))
+  if (item == "turn") return(fmt_coef(shape_obj$turn))
+  if (item == "ci") {
+    if (all(is.finite(shape_obj$ci))) return(paste0("[", fmt_coef(shape_obj$ci[1]), ", ", fmt_coef(shape_obj$ci[2]), "]"))
+    return("Not bounded")
+  }
+  fmt_p(shape_obj$p)
+}
+info_cell <- function(fit_obj, what = c("other_fe", "k_fe", "n", "g", "r2")) {
+  what <- match.arg(what)
+  switch(what,
+         other_fe = "Yes",
+         k_fe = "Yes",
+         n = fmt_n(fit_obj$N),
+         g = fmt_n(fit_obj$G),
+         r2 = fmt_coef(fit_obj$r2))
+}
+
+# Column order: P1 rank, P1 disp, P1 ori, P2 rank, P2 disp, P2 ori
+get_fit <- function(sp, nm) fits[[sp]][[nm]]
+get_shape <- function(sp, nm) shapes[[sp]][[nm]]
+
+panelA <- data.frame(
+  `Variables and tests` = c(
+    "Focal term", "", "Focal term squared", "", "Expected relationship"
+  ),
+  `P1_Rank` = c(coef_cell(get_fit("p1", "rank"), "linear"), coef_cell(get_fit("p1", "rank"), "linear", TRUE),
+                coef_cell(get_fit("p1", "rank"), "quad"),   coef_cell(get_fit("p1", "rank"), "quad", TRUE),
+                shape_label(get_fit("p1", "rank")$direction)),
+  `P1_Disp` = c(coef_cell(get_fit("p1", "disp"), "linear"), coef_cell(get_fit("p1", "disp"), "linear", TRUE),
+                coef_cell(get_fit("p1", "disp"), "quad"),   coef_cell(get_fit("p1", "disp"), "quad", TRUE),
+                shape_label(get_fit("p1", "disp")$direction)),
+  `P1_Ori`  = c(coef_cell(get_fit("p1", "ori"), "linear"),  coef_cell(get_fit("p1", "ori"), "linear", TRUE),
+                coef_cell(get_fit("p1", "ori"), "quad"),    coef_cell(get_fit("p1", "ori"), "quad", TRUE),
+                shape_label(get_fit("p1", "ori")$direction)),
+  `P2_Rank` = c(coef_cell(get_fit("p2", "rank"), "linear"), coef_cell(get_fit("p2", "rank"), "linear", TRUE),
+                coef_cell(get_fit("p2", "rank"), "quad"),   coef_cell(get_fit("p2", "rank"), "quad", TRUE),
+                shape_label(get_fit("p2", "rank")$direction)),
+  `P2_Disp` = c(coef_cell(get_fit("p2", "disp"), "linear"), coef_cell(get_fit("p2", "disp"), "linear", TRUE),
+                coef_cell(get_fit("p2", "disp"), "quad"),   coef_cell(get_fit("p2", "disp"), "quad", TRUE),
+                shape_label(get_fit("p2", "disp")$direction)),
+  `P2_Ori`  = c(coef_cell(get_fit("p2", "ori"), "linear"),  coef_cell(get_fit("p2", "ori"), "linear", TRUE),
+                coef_cell(get_fit("p2", "ori"), "quad"),    coef_cell(get_fit("p2", "ori"), "quad", TRUE),
+                shape_label(get_fit("p2", "ori")$direction)),
+  check.names = FALSE
+)
+
+panelB <- data.frame(
+  `Variables and tests` = c(
+    "Slope at lower bound", "", "Slope at upper bound", "", "Turning point (original units)",
+    "Turning point 95% CI", "U-test p-value"
+  ),
+  `P1_Rank` = c(shape_cell(get_shape("p1", "rank"), "lower"), shape_cell(get_shape("p1", "rank"), "lower", TRUE),
+                shape_cell(get_shape("p1", "rank"), "upper"), shape_cell(get_shape("p1", "rank"), "upper", TRUE),
+                shape_cell(get_shape("p1", "rank"), "turn"),  shape_cell(get_shape("p1", "rank"), "ci"),
+                shape_cell(get_shape("p1", "rank"), "p")),
+  `P1_Disp` = c(shape_cell(get_shape("p1", "disp"), "lower"), shape_cell(get_shape("p1", "disp"), "lower", TRUE),
+                shape_cell(get_shape("p1", "disp"), "upper"), shape_cell(get_shape("p1", "disp"), "upper", TRUE),
+                shape_cell(get_shape("p1", "disp"), "turn"),  shape_cell(get_shape("p1", "disp"), "ci"),
+                shape_cell(get_shape("p1", "disp"), "p")),
+  `P1_Ori`  = rep("--", 7),
+  `P2_Rank` = c(shape_cell(get_shape("p2", "rank"), "lower"), shape_cell(get_shape("p2", "rank"), "lower", TRUE),
+                shape_cell(get_shape("p2", "rank"), "upper"), shape_cell(get_shape("p2", "rank"), "upper", TRUE),
+                shape_cell(get_shape("p2", "rank"), "turn"),  shape_cell(get_shape("p2", "rank"), "ci"),
+                shape_cell(get_shape("p2", "rank"), "p")),
+  `P2_Disp` = rep("--", 7),
+  `P2_Ori`  = c(shape_cell(get_shape("p2", "ori"), "lower"), shape_cell(get_shape("p2", "ori"), "lower", TRUE),
+                shape_cell(get_shape("p2", "ori"), "upper"), shape_cell(get_shape("p2", "ori"), "upper", TRUE),
+                shape_cell(get_shape("p2", "ori"), "turn"),  shape_cell(get_shape("p2", "ori"), "ci"),
+                shape_cell(get_shape("p2", "ori"), "p")),
+  check.names = FALSE
+)
+
+panelC <- data.frame(
+  `Variables and tests` = c(
+    "Nonfocal visibility fixed effects", "$K$ fixed effects", "Observations", "Landscape clusters", "$R^2$"
+  ),
+  `P1_Rank` = c(info_cell(get_fit("p1", "rank"), "other_fe"), info_cell(get_fit("p1", "rank"), "k_fe"),
+                info_cell(get_fit("p1", "rank"), "n"), info_cell(get_fit("p1", "rank"), "g"), info_cell(get_fit("p1", "rank"), "r2")),
+  `P1_Disp` = c(info_cell(get_fit("p1", "disp"), "other_fe"), info_cell(get_fit("p1", "disp"), "k_fe"),
+                info_cell(get_fit("p1", "disp"), "n"), info_cell(get_fit("p1", "disp"), "g"), info_cell(get_fit("p1", "disp"), "r2")),
+  `P1_Ori`  = c(info_cell(get_fit("p1", "ori"), "other_fe"), info_cell(get_fit("p1", "ori"), "k_fe"),
+                info_cell(get_fit("p1", "ori"), "n"), info_cell(get_fit("p1", "ori"), "g"), info_cell(get_fit("p1", "ori"), "r2")),
+  `P2_Rank` = c(info_cell(get_fit("p2", "rank"), "other_fe"), info_cell(get_fit("p2", "rank"), "k_fe"),
+                info_cell(get_fit("p2", "rank"), "n"), info_cell(get_fit("p2", "rank"), "g"), info_cell(get_fit("p2", "rank"), "r2")),
+  `P2_Disp` = c(info_cell(get_fit("p2", "disp"), "other_fe"), info_cell(get_fit("p2", "disp"), "k_fe"),
+                info_cell(get_fit("p2", "disp"), "n"), info_cell(get_fit("p2", "disp"), "g"), info_cell(get_fit("p2", "disp"), "r2")),
+  `P2_Ori`  = c(info_cell(get_fit("p2", "ori"), "other_fe"), info_cell(get_fit("p2", "ori"), "k_fe"),
+                info_cell(get_fit("p2", "ori"), "n"), info_cell(get_fit("p2", "ori"), "g"), info_cell(get_fit("p2", "ori"), "r2")),
+  check.names = FALSE
+)
+
+table_df <- rbind(panelA, panelB, panelC)
+
+# Render an HTML preview from the same data used for the LaTeX export.
+html_escape <- function(x) {
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  gsub(">", "&gt;", x, fixed = TRUE)
+}
+html_df <- table_df
+html_df[] <- lapply(html_df, function(x) html_escape(as.character(x)))
+html_df[-1] <- lapply(html_df[-1], function(x) sub("(\\*+)$", "<sup>\\1</sup>", x))
+
+visual_tab <- kbl(
+  html_df,
+  format = "html",
+  col.names = c("Variables and tests", rep(c("&minus;Rank", "Dispersion", "Orientation"), 2)),
+  align = c("l", rep("r", 6)),
+  escape = FALSE,
+  booktabs = TRUE,
+  caption = "Robustness of Propositions 1 and 2"
+) |>
+  add_header_above(c(" " = 1,
+                     "Proposition 1: Extent of Visibility" = 3,
+                     "Proposition 2: Onset of Visibility" = 3)) |>
+  add_header_above(c(" " = 1,
+                     "Dependent variables" = 6)) |>
+  pack_rows("Panel A. Estimated effects", 1, nrow(panelA), bold = TRUE, italic = FALSE) |>
+  pack_rows("Panel B. Shape-test results", nrow(panelA) + 1, nrow(panelA) + nrow(panelB), bold = TRUE, italic = FALSE) |>
+  pack_rows("Panel C. Model information", nrow(panelA) + nrow(panelB) + 1, nrow(table_df), bold = TRUE, italic = FALSE) |>
+  kable_styling(full_width = TRUE, bootstrap_options = c("striped", "hover", "condensed"), position = "center") |>
+  column_spec(1, width = "22em")
+
+print(visual_tab)
+cat("\n\n<p><em>Notes:</em> &minus;Rank is the negative rank of the highest-fitness solution reached by recipients; higher values indicate better breakthrough discovery. Standard errors clustered at the landscape level are in parentheses. Extent is centered at 0.5 and scaled by 0.1; onset is centered at 100 and scaled by 100. All models include fixed effects for the nonfocal visibility dimension and problem complexity (<em>K</em>). Orientation is conditional on adoption. The U-test follows Lind and Mehlum (2010); endpoint slopes use scaled units, and turning points and Fieller intervals use original units. The extent grid excludes zero and the original turning points below 0.1. The linear onset&ndash;dispersion model tests only the average trend. Significance: <sup>*</sup>p&lt;0.10; <sup>**</sup>p&lt;0.05; <sup>***</sup>p&lt;0.01. Dashes indicate nonapplicable entries.</p>\n\n")
+
+# ---------- Copyable LaTeX ----------
+latex_headers_1 <- paste0(
+  "\\begin{table}[htbp]\n",
+  "\\centering\n",
+  "\\caption{Robustness of Propositions 1 and 2}\n",
+  "\\label{tab:robust_props12}\n",
+  "\\footnotesize\n",
+  "\\setlength{\\tabcolsep}{4pt}\n",
+  "\\begin{tabular}{lrrrrrr}\n",
+  "\\toprule\n",
+  " & \\multicolumn{3}{c}{Proposition 1: Extent of Visibility} & \\multicolumn{3}{c}{Proposition 2: Onset of Visibility} \\\\\n",
+  "\\cmidrule(lr){2-4} \\cmidrule(lr){5-7}\n",
+  "Variables and tests & $-\\mathrm{Rank}$ & Dispersion & Orientation & $-\\mathrm{Rank}$ & Dispersion & Orientation \\\\\n",
+  "\\midrule"
+)
+
+latex_panel <- function(title, df) {
+  rows <- apply(df, 1, function(x) {
+    label <- gsub("%", "\\%", x[1], fixed = TRUE)
+    values <- x[-1]
+    values[values == "<0.0001"] <- "$<0.0001$"
+    values <- sub("(\\*+)$", "$^{\\1}$", values)
+    paste0(label, " & ", paste(values, collapse = " & "), " \\\\")
+  })
+  c(paste0("\\multicolumn{7}{l}{\\textit{", title, "}} \\\\"), rows)
+}
+
+tex_lines <- c(
+  latex_headers_1,
+  latex_panel("Panel A. Estimated effects", panelA),
+  "\\midrule",
+  latex_panel("Panel B. Shape-test results", panelB),
+  "\\midrule",
+  latex_panel("Panel C. Model information", panelC),
+  "\\bottomrule",
+  "\\end{tabular}",
+  "\\par\\smallskip",
+  "\\begin{minipage}{\\linewidth}",
+  "\\footnotesize",
+  paste0(
+    "\\textit{Notes:} Coefficients are reported to four decimals; clustered standard errors are reported to five decimals. ",
+    "$-\\mathrm{Rank}$ denotes the negative rank of the highest-fitness solution reached by recipients; higher values indicate better breakthrough discovery. ",
+    "Extent is centered at 0.5 and scaled by 0.1; onset is centered at 100 and scaled by 100. ",
+    "All models include fixed effects for the nonfocal visibility dimension and for problem complexity ($K$), with standard errors clustered at the landscape level. ",
+    "For nonlinear specifications, the U-test follows Lind and Mehlum (2010). Endpoint slopes are in scaled units; turning points and Fieller intervals are in original units. ",
+    "The extent grid excludes zero and the original turning points below 0.1. The linear onset--dispersion model tests only the average trend. ",
+    "Orientation is conditional on adoption. Stars denote two-sided coefficient tests: $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$. Dashes indicate nonapplicable entries."
+  ),
+  "\\end{minipage}",
+  "\\end{table}"
+)
+
+tex_path <- file.path(out_dir, "manuscript_propositions_1_2_negative_rank.tex")
+writeLines(tex_lines, tex_path)
+
+cat("\n\n## Copyable LaTeX\n\n")
+cat("File saved to: `", tex_path, "`\n\n", sep = "")
+cat("```latex\n", paste(tex_lines, collapse = "\n"), "\n```\n", sep = "")
+```
+
+# Interpretation notes
+
+- A significant quadratic term alone is **not** sufficient to claim a U-shaped
+  or inverted U-shaped relationship; the endpoint slopes and the turning point
+  must also align with the proposition.
+- For the extent models, note that the robustness experiment begins at
+  `Extent = 0.1`, so it cannot directly recover any turning point below that
+  range.
+- For onset and dispersion, the specification is intentionally linear, following
+  your instruction to avoid a U-test when the proposition does not posit a
+  U-shaped relationship.
