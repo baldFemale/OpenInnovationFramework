@@ -5,14 +5,12 @@
 # @Software : PyCharm
 # Observing PEP 8 coding style
 
-import argparse
 import csv
 import datetime
 import multiprocessing as mp
 import os
 import pickle
 import time
-from itertools import product
 from multiprocessing import Semaphore
 
 import numpy as np
@@ -159,27 +157,12 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="Full factorial visibility simulations")
-    parser.add_argument("--landscapes", type=int, default=200,
-                        help="Independent landscapes per configuration and K (default: 200)")
-    parser.add_argument("--resets", type=int, default=5,
-                        help="Independent crowd resets per landscape (default: 5)")
-    parser.add_argument("--concurrency", type=int, default=100,
-                        help="Maximum parallel landscape workers (default: 100)")
-    parser.add_argument("--smoke-test", action="store_true",
-                        help="Small end-to-end run: 2 extents, 2 onsets, both rules, one K, 2 landscapes, 2 resets")
-    parser.add_argument("--dry-run", action="store_true", help="Print planned counts and exit")
-    parser.add_argument("--no-trajectories", action="store_true", help="Save CSV only")
-    args = parser.parse_args()
-    if min(args.landscapes, args.resets, args.concurrency) < 1:
-        parser.error("landscapes, resets and concurrency must be positive")
-
     now = datetime.datetime.now()
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
     t0 = time.time()
 
-    landscape_iteration = args.landscapes
-    solver_reset_num = args.resets  # Independent sender/receiver crowds per landscape.
+    landscape_iteration = 100
+    solver_reset_num = 5  # Independent sender/receiver crowds per landscape.
     search_iteration = 300
 
     # Binary NK landscape: 2^18 = 4^9, matching the old problem-space size.
@@ -190,41 +173,17 @@ if __name__ == '__main__':
     # The expected pairwise knowledge overlap is 12^2 / 18 = 8 dimensions.
     knowledge_breadth = 12
 
-    # Full factorial design; the subsequent regression can remain additive.
+    # Full factorial design for regression-based robustness analysis.
     performance_selection_list = [0, 1]
     visibility_interval = 10
-    visibility_extent_list = [0, 0.01, 0.02, 0.04, 0.06, 0.08,
+
+    visibility_extent_list = [0.0, 0.01, 0.02, 0.04, 0.06, 0.08,
                               0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     visibility_start_list = [0, 10, 20, 30, 40, 50, 75, 100, 200, 250, 270, 280, 290]
-    # Onsets are zero-based, matching the original onset experiment.
-    # If the first exposure after step 10 is also desired, add 9 to the list.
-    # Retain extent 0.01 for both rules even though sorting a one-sender pool is inert.
-    include_search_apart = True
 
+    # Use 100 agents in each sender and receiver crowd.
     agent_num = 100
-    concurrency = args.concurrency
-
-    if args.smoke_test:
-        visibility_extent_list = [0.02, 1.0]
-        visibility_start_list = [0, 290]
-        K_list = [9]
-        landscape_iteration = 2
-        solver_reset_num = 2
-        concurrency = min(concurrency, 2)
-
-    configurations = list(product(visibility_extent_list, visibility_start_list,
-                                  performance_selection_list, K_list))
-    factorial_count = len(configurations)
-    if include_search_apart:
-        # One search-apart configuration per K, not duplicated across onsets/rules.
-        configurations.extend((0.0, None, None, K) for K in K_list)
-    expected_count = len(configurations) * landscape_iteration * solver_reset_num
-    print("Positive-extent configurations (including K): {0}".format(factorial_count), flush=True)
-    print("Total configurations (including K and benchmark): {0}".format(len(configurations)), flush=True)
-    print("Expected CSV rows: {0:,}; landscape workers: {1:,}".format(
-        expected_count, len(configurations) * landscape_iteration), flush=True)
-    if args.dry_run:
-        raise SystemExit(0)
+    concurrency = 100
 
     # Fresh output folder for each invocation avoids mixing separate runs.
     # The main CSV has one row per solver reset and is ready for regression.
@@ -234,9 +193,7 @@ if __name__ == '__main__':
         "visibility_extent_onset_selection_results_{0}".format(now.strftime("%Y%m%d_%H%M%S"))
     )
     trajectory_dir = os.path.join(output_dir, "adoption_trajectories")
-    os.makedirs(output_dir, exist_ok=False)
-    if not args.no_trajectories:
-        os.makedirs(trajectory_dir)
+    os.makedirs(trajectory_dir, exist_ok=True)
     csv_path = os.path.join(output_dir, "visibility_extent_onset_selection_runs.csv")
 
     fieldnames = [
@@ -251,147 +208,154 @@ if __name__ == '__main__':
         writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
         writer.writeheader()
 
-        for visibility_extent, visibility_start, performance_selection, K in configurations:
-            manager = mp.Manager()
-            return_dict = manager.dict()
-            sema = Semaphore(concurrency)
-            jobs = []
+        for visibility_extent in visibility_extent_list:
+            # Searching apart has no onset or selection rule; run it only once per K.
+            onset_list = [None] if visibility_extent == 0 else visibility_start_list
+            selection_list = [None] if visibility_extent == 0 else performance_selection_list
+            for visibility_start in onset_list:
+                for performance_selection in selection_list:
+                    for K in K_list:
+                        manager = mp.Manager()
+                        return_dict = manager.dict()
+                        sema = Semaphore(concurrency)
+                        jobs = []
 
-            try:
-                for loop in range(landscape_iteration):
-                    # Close completed processes as the experiment runs to avoid
-                    # exhausting the operating system's file-descriptor limit.
-                    while True:
-                        acquired = sema.acquire(timeout=0.5)
+                        try:
+                            for loop in range(landscape_iteration):
+                                # Close completed processes as the experiment runs to avoid
+                                # exhausting the operating system's file-descriptor limit.
+                                while True:
+                                    acquired = sema.acquire(timeout=0.5)
 
-                        for index, proc in jobs[:]:
-                            if proc.exitcode is not None:
+                                    for index, proc in jobs[:]:
+                                        if proc.exitcode is not None:
+                                            proc.join()
+                                            exitcode = proc.exitcode
+                                            proc.close()
+                                            jobs.remove((index, proc))
+
+                                            if exitcode != 0:
+                                                raise RuntimeError(
+                                                    "Repetition {0} failed with exit code {1}".format(index, exitcode)
+                                                )
+
+                                    if acquired:
+                                        break
+
+                                p = mp.Process(
+                                    target=func,
+                                    args=(N, K, agent_num, knowledge_breadth, search_iteration,
+                                          visibility_extent, visibility_start, visibility_interval,
+                                          solver_reset_num, loop, return_dict, sema),
+                                    kwargs=dict(performance_selection=performance_selection)
+                                )
+                                p.start()
+                                jobs.append((loop, p))
+
+                            # Collect and close the remaining processes.
+                            while jobs:
+                                for index, proc in jobs[:]:
+                                    if proc.exitcode is not None:
+                                        proc.join()
+                                        exitcode = proc.exitcode
+                                        proc.close()
+                                        jobs.remove((index, proc))
+
+                                        if exitcode != 0:
+                                            raise RuntimeError(
+                                                "Repetition {0} failed with exit code {1}".format(index, exitcode)
+                                            )
+
+                                if jobs:
+                                    time.sleep(0.5)
+
+                            if len(return_dict) != landscape_iteration:
+                                raise RuntimeError("Missing landscapes: expected {0}, received {1}".format(
+                                    landscape_iteration, len(return_dict)))
+
+                            landscape_returns = [return_dict[index] for index in range(landscape_iteration)]
+                        finally:
+                            for index, proc in jobs:
+                                if proc.is_alive():
+                                    proc.terminate()
+                            for index, proc in jobs:
                                 proc.join()
-                                exitcode = proc.exitcode
                                 proc.close()
-                                jobs.remove((index, proc))
+                            manager.shutdown()
 
-                                if exitcode != 0:
-                                    raise RuntimeError(
-                                        "Repetition {0} failed with exit code {1}".format(index, exitcode)
-                                    )
-
-                        if acquired:
-                            break
-
-                    p = mp.Process(
-                        target=func,
-                        args=(N, K, agent_num, knowledge_breadth, search_iteration,
-                              visibility_extent, visibility_start, visibility_interval,
-                              solver_reset_num, loop, return_dict, sema),
-                        kwargs=dict(performance_selection=performance_selection)
-                    )
-                    p.start()
-                    jobs.append((loop, p))
-
-                # Collect and close the remaining processes.
-                while jobs:
-                    for index, proc in jobs[:]:
-                        if proc.exitcode is not None:
-                            proc.join()
-                            exitcode = proc.exitcode
-                            proc.close()
-                            jobs.remove((index, proc))
-
-                            if exitcode != 0:
+                        # Save every outcome from every solver reset; do NOT average across
+                        # landscapes, solver resets, or levels of K.
+                        trajectories = []
+                        for landscape_repetition, solver_results in enumerate(landscape_returns):
+                            if len(solver_results) != solver_reset_num:
                                 raise RuntimeError(
-                                    "Repetition {0} failed with exit code {1}".format(index, exitcode)
+                                    "Missing solver resets at landscape {0}: expected {1}, received {2}".format(
+                                        landscape_repetition, solver_reset_num, len(solver_results))
                                 )
 
-                    if jobs:
-                        time.sleep(0.5)
+                            # Each independent landscape is assigned one globally unique ID;
+                            # its solver resets share that ID (useful for clustered SEs).
+                            landscape_id = landscape_id_counter
+                            landscape_id_counter += 1
 
-                if len(return_dict) != landscape_iteration:
-                    raise RuntimeError("Missing landscapes: expected {0}, received {1}".format(
-                        landscape_iteration, len(return_dict)))
+                            for solver_reset, result in enumerate(solver_results):
+                                writer.writerow({
+                                    "Extent": visibility_extent,
+                                    "Onset": visibility_start,
+                                    "PerformanceSelection": performance_selection,
+                                    "K": K,
+                                    "landscape_id": landscape_id,
+                                    "landscape_repetition": landscape_repetition,
+                                    "solver_reset": solver_reset,
+                                    "breakthrough_fitness": result[0],
+                                    "breakthrough_rank": result[1],
+                                    "unique_solution_count": result[2],
+                                    "pairwise_diversity": result[3],
+                                    "adopted_solution_fitness": result[4],
+                                })
+                                row_count += 1
+                                trajectories.append({
+                                    "landscape_id": landscape_id,
+                                    "landscape_repetition": landscape_repetition,
+                                    "solver_reset": solver_reset,
+                                    "adopted_solution_fitness_across_time": result[5],
+                                })
 
-                landscape_returns = [return_dict[index] for index in range(landscape_iteration)]
-            finally:
-                for index, proc in jobs:
-                    if proc.is_alive():
-                        proc.terminate()
-                for index, proc in jobs:
-                    proc.join()
-                    proc.close()
-                manager.shutdown()
+                        # Keep the trajectory (a variable-length array) outside the CSV
+                        # so the primary data remain compact and rectangular for regression.
+                        trajectory_path = os.path.join(
+                            trajectory_dir,
+                            "extent_{0:.2f}_onset_{1}_selection_{2}_K_{3}.pkl".format(
+                                visibility_extent, visibility_start, performance_selection, K)
+                        )
+                        with open(trajectory_path, 'wb') as out_file:
+                            pickle.dump({
+                                "Extent": visibility_extent,
+                                "Onset": visibility_start,
+                                "PerformanceSelection": performance_selection,
+                                "K": K,
+                                "visibility_interval": visibility_interval,
+                                "trajectories": trajectories,
+                            }, out_file, protocol=pickle.HIGHEST_PROTOCOL)
 
-            # Save every outcome from every solver reset; do NOT average across
-            # landscapes, solver resets, or levels of K.
-            trajectories = []
-            for landscape_repetition, solver_results in enumerate(landscape_returns):
-                if len(solver_results) != solver_reset_num:
-                    raise RuntimeError(
-                        "Missing solver resets at landscape {0}: expected {1}, received {2}".format(
-                            landscape_repetition, solver_reset_num, len(solver_results))
-                    )
+                        # Flush each completed configuration, preserving progress if interrupted.
+                        csv_file.flush()
+                        print("Saved Extent={0:.2f}, Onset={1}, PerformanceSelection={2}, K={3}: {4} runs".format(
+                            visibility_extent, visibility_start, performance_selection, K,
+                            landscape_iteration * solver_reset_num), flush=True)
 
-                # Each independent landscape is assigned one globally unique ID;
-                # its solver resets share that ID (useful for clustered SEs).
-                landscape_id = landscape_id_counter
-                landscape_id_counter += 1
-
-                for solver_reset, result in enumerate(solver_results):
-                    writer.writerow({
-                        "Extent": visibility_extent,
-                        "Onset": visibility_start,
-                        "PerformanceSelection": performance_selection,
-                        "K": K,
-                        "landscape_id": landscape_id,
-                        "landscape_repetition": landscape_repetition,
-                        "solver_reset": solver_reset,
-                        "breakthrough_fitness": result[0],
-                        "breakthrough_rank": result[1],
-                        "unique_solution_count": result[2],
-                        "pairwise_diversity": result[3],
-                        "adopted_solution_fitness": result[4],
-                    })
-                    row_count += 1
-                    if not args.no_trajectories:
-                        trajectories.append({
-                            "landscape_id": landscape_id,
-                            "landscape_repetition": landscape_repetition,
-                            "solver_reset": solver_reset,
-                            "adopted_solution_fitness_across_time": result[5],
-                        })
-
-            # Keep the trajectory (a variable-length array) outside the CSV
-            # so the primary data remain compact and rectangular for regression.
-            if not args.no_trajectories:
-                trajectory_path = os.path.join(
-                    trajectory_dir,
-                    "extent_{0:.2f}_onset_{1}_selection_{2}_K_{3}.pkl".format(
-                        visibility_extent, visibility_start, performance_selection, K)
-                )
-                with open(trajectory_path, 'wb') as out_file:
-                    pickle.dump({
-                        "Extent": visibility_extent,
-                        "Onset": visibility_start,
-                        "PerformanceSelection": performance_selection,
-                        "K": K,
-                        "visibility_interval": visibility_interval,
-                        "trajectories": trajectories,
-                    }, out_file, protocol=pickle.HIGHEST_PROTOCOL)
-
-            # Flush each completed configuration, preserving progress if interrupted.
-            csv_file.flush()
-            print("Saved Extent={0:.2f}, Onset={1}, PerformanceSelection={2}, K={3}: {4} runs".format(
-                visibility_extent, visibility_start, performance_selection, K,
-                landscape_iteration * solver_reset_num), flush=True)
-
+    expected_count = ((sum(extent > 0 for extent in visibility_extent_list) *
+                       len(visibility_start_list) * len(performance_selection_list) +
+                       int(0.0 in visibility_extent_list)) *
+                      len(K_list) * landscape_iteration * solver_reset_num)
     if row_count != expected_count:
         raise RuntimeError("Missing observations: expected {0}, saved {1}".format(
             expected_count, row_count))
 
     t1 = time.time()
     print("Regression data: {0}".format(csv_path))
-    if not args.no_trajectories:
-        print("Adoption trajectories: {0}".format(trajectory_dir))
+    print("Adoption trajectories: {0}".format(trajectory_dir))
     print("Total run-level observations: {0}".format(row_count))
     print(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    print("Visibility Extent x Onset x Selection with Interval {0}: {1:.2f} hours".format(
-        visibility_interval, (t1 - t0) / 3600))
+    print("Visibility Extent x Onset x Selection with Interval {0}: ".format(visibility_interval),
+          time.strftime("%H:%M:%S", time.gmtime(t1 - t0)))
