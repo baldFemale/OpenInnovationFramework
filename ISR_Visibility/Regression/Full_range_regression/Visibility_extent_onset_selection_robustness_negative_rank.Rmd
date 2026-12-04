@@ -1,0 +1,194 @@
+---
+title: "Robustness of Visibility Design across Parameterizations"
+output:
+  html_document:
+    toc: false
+params:
+  data_path: "/Volumes/T7/data/gst-1010-26/Regression/Full_range_regression/visibility_extent_onset_selection_results_20261202_214847/visibility_extent_onset_selection_runs.csv"
+  table_dir: "regression_tables"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+# Install once if needed: install.packages(c("data.table", "fixest", "knitr", "rmarkdown"))
+library(data.table)
+library(fixest)
+library(knitr)
+
+# When running chunks interactively in RStudio, read parameters from this
+# document's YAML header (knitting supplies params automatically).
+if (!isTRUE(getOption("knitr.in.progress")) &&
+    requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
+  rmd_path <- rstudioapi::getSourceEditorContext()$path
+  if (nzchar(rmd_path) && file.exists(rmd_path) &&
+      grepl("[.]Rmd$", rmd_path, ignore.case = TRUE)) {
+    params <- rmarkdown::yaml_front_matter(rmd_path)$params
+  }
+}
+if (!exists("params")) {
+  stop("Run the setup chunk from the saved R Markdown file in RStudio, or knit the document.")
+}
+```
+
+
+```{r load-data, warning=TRUE}
+# Set params$data_path in the YAML header to the complete CSV path.
+stopifnot(file.exists(params$data_path))
+df <- fread(params$data_path, na.strings = c("", "nan", "NaN", "NA"))
+required <- c("Extent", "Onset", "PerformanceSelection", "K", "landscape_id",
+              "solver_reset", "breakthrough_rank", "pairwise_diversity",
+              "adopted_solution_fitness")
+stopifnot(all(required %in% names(df)))
+stopifnot(!anyNA(df$Extent), !anyNA(df$K), !anyNA(df$landscape_id),
+          !anyNA(df$solver_reset), all(df$Extent >= 0 & df$Extent <= 1))
+stopifnot(!anyDuplicated(df, by = c("landscape_id", "solver_reset")))
+# Each landscape must belong to exactly one experimental configuration.
+landscape_cells <- unique(df[, .(landscape_id, Extent, Onset, PerformanceSelection, K)])
+stopifnot(!anyDuplicated(landscape_cells$landscape_id))
+rm(landscape_cells)
+
+# Extent = 0 is a separate benchmark: onset/selection do not exist.
+reg <- df[Extent > 0]
+stopifnot(nrow(reg) > 0, !anyNA(reg$Onset),
+          all(reg$Onset >= 0 & reg$Onset < 300),
+          all(reg$PerformanceSelection %in% c(0, 1)))
+# Reverse breakthrough rank so that higher values indicate better performance.
+reg[, negative_rank := -breakthrough_rank]
+# Divide onset by 100: a unit represents 100 search periods.
+reg[, Onset_scaled := Onset / 100]
+# Name quadratic predictors explicitly for stable coefficient lookup.
+reg[, `:=`(Extent_sq = Extent^2, Onset_scaled_sq = Onset_scaled^2)]
+
+coverage <- reg[, .(Runs = .N, Landscapes = uniqueN(landscape_id)),
+                by = .(Extent, Onset, PerformanceSelection, K)]
+expected_extents <- c(.01,.02,.04,.06,.08,.1,.2,.3,.4,.5,.6,.7,.8,.9,1)
+expected_onsets <- c(0,10,20,30,40,50,75,100,200,250,270,280,290)
+expected_cells <- CJ(Extent = expected_extents, Onset = expected_onsets,
+                     PerformanceSelection = 0:1, K = 9:17)
+missing_cells <- fsetdiff(expected_cells, coverage[, .(Extent, Onset, PerformanceSelection, K)])
+if (nrow(missing_cells) > 0L) {
+  warning("Some intended factorial configurations are absent.", immediate. = TRUE)
+}
+if (any(coverage$Runs != 500L | coverage$Landscapes != 100L)) {
+  warning("Some observed configurations do not have the planned 500 runs on 100 landscapes.",
+          immediate. = TRUE)
+}
+
+```
+
+# Additive nonlinear regression
+
+For each outcome, estimate
+
+$$Y_{ij}=\beta_0+\beta_1 E+\beta_2 E^2+\beta_3 O+\beta_4 O^2+\beta_5 S+\gamma_K+\varepsilon_{ij},$$
+
+where $O$ is onset divided by 100, $S=0$ is random evaluation and $S=1$ is
+performance-based evaluation. No treatment interaction terms are included.
+The regressions use positive-extent observations only, because onset and
+selection are undefined for searching apart ($E=0$). Complexity fixed effects
+($\gamma_K$) are included, and standard errors are clustered by `landscape_id`.
+Breakthrough discovery is measured as negative rank ($-\mathrm{Rank}$), so higher
+values indicate better performance. Orientation is
+conditional on at least one adoption. The coefficients summarize pooled
+conditional patterns across parameterizations rather than effects at every
+individual configuration.
+
+```{r models}
+fit <- function(outcome) {
+  f <- as.formula(paste0(outcome,
+    " ~ Extent + Extent_sq + Onset_scaled + Onset_scaled_sq + PerformanceSelection | K"))
+  feols(f, data = reg, vcov = ~landscape_id)
+}
+m_rank <- fit("negative_rank")
+m_dispersion <- fit("pairwise_diversity")
+m_orientation <- fit("adopted_solution_fitness")
+models <- list("Breakthrough (-Rank)" = m_rank,
+               "Dispersion" = m_dispersion, "Orientation" = m_orientation)
+```
+
+## Regression table
+
+Coefficients are reported to four decimal places, with landscape-clustered
+standard errors in parentheses to five decimal places. Stars:
+`*` p < .10; `**` p < .05; `***` p < .01. The sample size may differ for
+orientation because its value is undefined in the absence of adoption.
+
+```{r regression-table}
+terms <- c("Extent", "Extent_sq", "Onset_scaled", "Onset_scaled_sq",
+           "PerformanceSelection")
+labels <- c("Extent", "Extent squared", "Onset (per 100 periods)",
+            "Onset squared (scaled)", "Performance-based selection")
+format_column <- function(m) {
+  ct <- coeftable(m)
+  stopifnot(all(terms %in% rownames(ct)))
+  vals <- ct[terms, , drop = FALSE]
+  stars <- ifelse(vals[,4] < .01, "***", ifelse(vals[,4] < .05, "**",
+                    ifelse(vals[,4] < .10, "*", "")))
+  b <- paste0(sprintf("%.4f", vals[,1]), stars)
+  se <- paste0("(", sprintf("%.5f", vals[,2]), ")")
+  # With one-way clustering, fixest reports the actual number of included clusters.
+  n_clusters <- uniqueN(reg$landscape_id[fixest::obs(m)])
+  c(as.vector(rbind(b, se)), "Yes", "Yes", format(nobs(m), big.mark = ","),
+    format(n_clusters, big.mark = ","), sprintf("%.4f", r2(m, "r2")))
+}
+regression_table <- data.frame(
+  Term = c(as.vector(rbind(labels, rep("", length(labels)))),
+           "Complexity FE", "Landscape-clustered SE", "Observations",
+           "Landscape clusters", "R-squared"), check.names = FALSE)
+for (nm in names(models)) regression_table[[nm]] <- format_column(models[[nm]])
+dir.create(params$table_dir, showWarnings = FALSE, recursive = TRUE)
+fwrite(regression_table, file.path(params$table_dir, "visibility_regression_table.csv"))
+
+# Display directly in the RStudio chunk output, or as a formatted table when knitting.
+if (isTRUE(getOption("knitr.in.progress"))) {
+  kable(regression_table, align = c("l", "r", "r", "r"),
+        caption = "Robustness across visibility design parameterizations")
+} else {
+  print(regression_table, row.names = FALSE, right = TRUE)
+}
+```
+
+## LaTeX code for the regression table
+
+Run the following chunk to print the complete LaTeX table, including its note,
+for direct copying into the manuscript. The same code is saved as a `.tex` file.
+The manuscript needs `\usepackage{booktabs}` in its preamble.
+
+```{r latex-table, results='markup', comment=NA}
+latex_data <- regression_table
+# Only numeric coefficient cells can contain significance stars. All other
+# entries are fixed labels or numeric strings, safe to pass to LaTeX as-is.
+for (nm in names(models)) {
+  latex_data[[nm]] <- sub("(\\*+)$", "\\\\textsuperscript{\\1}", latex_data[[nm]])
+}
+latex_table <- as.character(kable(
+  latex_data, format = "latex", booktabs = TRUE, escape = FALSE,
+  align = c("l", "r", "r", "r"),
+  caption = "Robustness across Visibility Design Parameterizations",
+  label = "visibility_regression_robustness"
+))
+
+# Insert the note inside the table environment, below the tabular body.
+latex_note <- c(
+  "\\par\\medskip",
+  "\\begin{minipage}{0.95\\linewidth}",
+  "\\footnotesize\\raggedright",
+  paste0("\\textit{Note.} OLS estimates with complexity ($K$) fixed effects. ",
+         "Standard errors clustered by landscape are reported in parentheses. ",
+         "The sample excludes searching apart (extent = 0), for which onset and selection are undefined. ",
+         "Onset is measured in units of 100 search periods. ",
+         "Random selection is the reference category. ",
+         "Breakthrough discovery is measured as negative rank ($-\\mathrm{Rank}$), so higher values indicate better solutions. ",
+         "Orientation is conditional on at least one adoption. ",
+         "$^{*}p < 0.10$; $^{**}p < 0.05$; $^{***}p < 0.01$."),
+  "\\end{minipage}"
+)
+latex_lines <- strsplit(latex_table, "\n", fixed = TRUE)[[1]]
+end_table <- which(trimws(latex_lines) == "\\end{table}")
+stopifnot(length(end_table) == 1L)
+latex_lines <- append(latex_lines, latex_note, after = end_table - 1L)
+latex_code <- paste(latex_lines, collapse = "\n")
+
+writeLines(latex_code, file.path(params$table_dir, "visibility_regression_table.tex"))
+cat(latex_code, "\n", sep = "")
+```
