@@ -5,24 +5,15 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Rank_global_peak/Crowd.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Rank_global_peak/Evaluator_Visibility_Rank_Selection_Extent.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Rank_global_peak/Evaluator_Visibility_Rank_Selection_Extent_Orientation_Quality.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Rank_global_peak/Landscape.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Rank_global_peak/Solver.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Rank_global_peak/Visibility_rank_selection.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Rank_global_peak/slurm" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Timing_global_peak/Crowd.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Timing_global_peak/Evaluator_Visibility_Timing.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Timing_global_peak/Evaluator_Visibility_Timing_Orientation_Quality.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Timing_global_peak/Landscape.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Timing_global_peak/Solver.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Timing_global_peak/Visibility_timing.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Timing_global_peak/slurm" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Regression/Full_range_regression/Visibility_extent_onset_selection_robustness_negative_rank.Rmd" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Regression/Full_range_regression/Visibility_extent_onset_selection_robustness_panels.Rmd" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Regression/Full_range_regression/Visibility_extent_onset_selection_robustness_panels_corrected.Rmd" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Extent/Evaluator_Visibility_Extent.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Extent/Evaluator_Visibility_Extent.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_onset/Visibility_timing.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_onset/Visibility_timing_global_peak.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_onset/slurm" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_onset/slurm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_rank/Visibility_rank_selection.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_rank/Visibility_rank_selection_global_peak.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_rank/slurm" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_rank/slurm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Evaluator_Visibility_Random_vs_Performance_Selection.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Evaluator_Visibility_Random_vs_Performance_Selection.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Extent.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Extent.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Extent_Orientation_Quality.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Extent_Orientation_Quality.ipynb" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -68,23 +59,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0" />
-      <entry key="S30" value="1.0" />
-      <entry key="S60" value="1.0" />
-      <entry key="M2" value="1.0" />
-      <entry key="M5" value="1.0000000573626402" />
-      <entry key="M10" value="1.000239505656957" />
-      <entry key="M15" value="1.0038582686329653" />
-      <entry key="M30" value="1.0663307070066719" />
-      <entry key="H1" value="1.4718835614654366" />
-      <entry key="H2" value="3.12914387090149" />
-      <entry key="H4" value="6.208547166674308" />
-      <entry key="D1" value="34.5770683691597" />
-      <entry key="W1" value="73.18494571435573" />
+      <entry key="MS100" value="1.000000027614476" />
+      <entry key="MS500" value="1.030777076340486" />
+      <entry key="S2" value="1.4188538240178055" />
+      <entry key="S5" value="1.7138700288745057" />
+      <entry key="S10" value="1.9288032913605688" />
+      <entry key="S30" value="2.3893514869301002" />
+      <entry key="S60" value="2.639028915615409" />
+      <entry key="M2" value="2.802681005168058" />
+      <entry key="M5" value="2.9177351975632" />
+      <entry key="M10" value="3.0332803797526293" />
+      <entry key="M15" value="3.2779132720699957" />
+      <entry key="M30" value="4.239297550275985" />
+      <entry key="H1" value="5.714289586061456" />
+      <entry key="H2" value="8.022946004882487" />
+      <entry key="H4" value="11.569157711709593" />
+      <entry key="D1" value="40.46757779588442" />
+      <entry key="W1" value="79.86382169107353" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -95,34 +86,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="2.0761010931286187E-138" />
-      <entry key="M10" value="1.4444253255087047E-69" />
-      <entry key="M15" value="1.3093176456780068E-46" />
-      <entry key="M30" value="1.44702742339541E-23" />
-      <entry key="H1" value="6.447282013912337E-12" />
-      <entry key="H2" value="4.876187312091763E-6" />
-      <entry key="H4" value="0.004375368625169646" />
-      <entry key="D1" value="1.282417358831013" />
-      <entry key="W1" value="3.3999454460556993" />
+      <entry key="M5" value="4.642641049674592E-142" />
+      <entry key="M10" value="2.159998250542028E-71" />
+      <entry key="M15" value="7.947256390172017E-48" />
+      <entry key="M30" value="3.5650273286895344E-24" />
+      <entry key="H1" value="3.2001454517942477E-12" />
+      <entry key="H2" value="3.4353967899650635E-6" />
+      <entry key="H4" value="0.003672509356768102" />
+      <entry key="D1" value="1.2455297303693413" />
+      <entry key="W1" value="3.3857991604175015" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9460576467255959" />
-      <entry key="MS500" value="0.9889709163809315" />
-      <entry key="S2" value="0.9972312513520695" />
-      <entry key="S5" value="0.9988915792636801" />
-      <entry key="S10" value="0.9994456359721023" />
-      <entry key="S30" value="0.999815177833572" />
-      <entry key="S60" value="0.9999075846464872" />
-      <entry key="M2" value="0.9999537912556196" />
-      <entry key="M5" value="0.9999815736077242" />
-      <entry key="M10" value="1.0002302618001493" />
-      <entry key="M15" value="1.0038520860930944" />
-      <entry key="M30" value="1.0663269246906169" />
-      <entry key="H1" value="1.4718685838515957" />
-      <entry key="H2" value="3.1291015525612385" />
-      <entry key="H4" value="6.212860365994145" />
-      <entry key="D1" value="35.85944580772268" />
-      <entry key="W1" value="76.58488099271904" />
+      <entry key="MS100" value="0.9726549735371718" />
+      <entry key="MS500" value="1.0249078020651907" />
+      <entry key="S2" value="1.4163086682364312" />
+      <entry key="S5" value="1.7124541398716466" />
+      <entry key="S10" value="1.9276133456252462" />
+      <entry key="S30" value="2.3883335283857936" />
+      <entry key="S60" value="2.6383301474397305" />
+      <entry key="M2" value="2.802267895953776" />
+      <entry key="M5" value="2.9175519910813064" />
+      <entry key="M10" value="3.0331846141334413" />
+      <entry key="M15" value="3.2778467784326932" />
+      <entry key="M30" value="4.2392598899320975" />
+      <entry key="H1" value="5.714261478913867" />
+      <entry key="H2" value="8.022904909331608" />
+      <entry key="H4" value="11.572772093951919" />
+      <entry key="D1" value="41.71306771406603" />
+      <entry key="W1" value="83.24961057619001" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -166,10 +157,10 @@
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_onset" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness/Global_peak_rank" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Regression/Full_range_regression" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Regression/Onset_Extent_Regression" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/illustrations" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Extent" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/ISR_Visibility" />
@@ -690,7 +681,7 @@
       <workItem from="1796286308122" duration="526000" />
       <workItem from="1796373043199" duration="6324000" />
       <workItem from="1796395431640" duration="736000" />
-      <workItem from="1796452068528" duration="49000" />
+      <workItem from="1796452068528" duration="6203000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1035,7 +1026,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="696" />
+    <option name="localTasksCounter" value="697" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
