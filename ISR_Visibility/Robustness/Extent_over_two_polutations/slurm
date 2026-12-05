@@ -7,4 +7,4 @@
 #SBATCH --partition=long
 #SBATCH --cpus-per-task=100
 #SBATCH --ntasks=1
-srun python Visibility_extent.py
+srun python Visibility_extent_two_population_measure.py
