@@ -86,7 +86,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 crowd_sender.search()
                 crowd_receiver.search()
 
-                if (period >= visibility_start) and ((period - visibility_start) % visibility_interval == 0):
+                if (period >= visibility_start) and ((period - visibility_start + 1) % visibility_interval == 0):
                     # Visible senders disclose their complete current solutions.
                     crowd_sender.get_visible_pool()
 
@@ -156,7 +156,7 @@ if __name__ == '__main__':
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
     t0 = time.time()
 
-    landscape_iteration = 600
+    landscape_iteration = 400
     solver_reset_num = 5  # Fresh sender/receiver crowds per landscape. Set to 1 for the original design.
     search_iteration = 300
 
