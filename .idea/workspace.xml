@@ -5,19 +5,14 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Crowd.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Evaluator_Visibility_Extent.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Landscape.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Solver.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Visibility_extent_networked.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/slurm" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Evaluator_Visibility_Extent_Exemplar.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Crowd.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Crowd.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Evaluator_Visibility_Extent.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Evaluator_Visibility_Extent.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Landscape.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Landscape.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Solver.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Solver.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Visibility_extent_exemplar.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Visibility_extent_exemplar.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/slurm" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/slurm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Evaluator_Visibility_Extent.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Visibility_extent_networked.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Visibility_extent_networked.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/slurm" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/slurm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Robustness/Bidirectional_visibility/Evaluator_Visibility_Extent_Bidirectional.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Robustness/Bidirectional_visibility/Evaluator_Visibility_Extent_Bidirectional.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Extent_Orientation_Quality.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_soft_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Extent_Orientation_Quality.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Timing/Visibility_timing.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Timing/Visibility_onset.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -64,22 +59,22 @@
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
       <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0000000179901225" />
-      <entry key="S2" value="1.0174980923762238" />
-      <entry key="S5" value="1.3049594519516516" />
-      <entry key="S10" value="1.9509594456395556" />
-      <entry key="S30" value="4.795108661032485" />
-      <entry key="S60" value="8.064147928285955" />
-      <entry key="M2" value="11.97632951995532" />
-      <entry key="M5" value="17.098539533622436" />
-      <entry key="M10" value="20.361106847288703" />
-      <entry key="M15" value="21.868575845431888" />
-      <entry key="M30" value="23.81055139233831" />
-      <entry key="H1" value="25.689202054393" />
-      <entry key="H2" value="28.565474152763716" />
-      <entry key="H4" value="32.97876350067308" />
-      <entry key="D1" value="63.421327220028196" />
-      <entry key="W1" value="104.98438963517187" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.000000205886362" />
+      <entry key="S60" value="1.0008668502056242" />
+      <entry key="M2" value="1.106372839301224" />
+      <entry key="M5" value="3.618030336460716" />
+      <entry key="M10" value="9.237252146483932" />
+      <entry key="M15" value="13.252177405517827" />
+      <entry key="M30" value="19.48198576241497" />
+      <entry key="H1" value="24.42610065602011" />
+      <entry key="H2" value="29.111067905954762" />
+      <entry key="H4" value="34.542820999240575" />
+      <entry key="D1" value="65.96367401909069" />
+      <entry key="W1" value="107.87692433860175" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -90,34 +85,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="1.140889127202445E-151" />
-      <entry key="M10" value="3.3860437602724796E-76" />
-      <entry key="M15" value="4.977867536377871E-51" />
-      <entry key="M30" value="8.922281456755335E-26" />
-      <entry key="H1" value="5.062630672319764E-13" />
-      <entry key="H2" value="1.3664072870315569E-6" />
-      <entry key="H4" value="0.002316138591873379" />
-      <entry key="D1" value="1.1534206004657912" />
-      <entry key="W1" value="3.348841285599106" />
+      <entry key="M5" value="1.4941379527952097E-152" />
+      <entry key="M10" value="1.2253670403591211E-76" />
+      <entry key="M15" value="2.527895330559587E-51" />
+      <entry key="M30" value="6.358194296398019E-26" />
+      <entry key="H1" value="4.273711328475534E-13" />
+      <entry key="H2" value="1.2554361746847006E-6" />
+      <entry key="H4" value="0.0022200961179495104" />
+      <entry key="D1" value="1.1453078644045322" />
+      <entry key="W1" value="3.3454661668767107" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9659363289248455" />
-      <entry key="MS500" value="0.9930925132702811" />
-      <entry key="S2" value="1.0157218708815128" />
-      <entry key="S5" value="1.3039406432422596" />
-      <entry key="S10" value="1.9500746079736988" />
-      <entry key="S30" value="4.793986407407699" />
-      <entry key="S60" value="8.063021319552467" />
-      <entry key="M2" value="11.97542441367436" />
-      <entry key="M5" value="17.0980126997903" />
-      <entry key="M10" value="20.36079734594812" />
-      <entry key="M15" value="21.868356286149762" />
-      <entry key="M30" value="23.810432978831734" />
-      <entry key="H1" value="25.689136676703395" />
-      <entry key="H2" value="28.56542675282072" />
-      <entry key="H4" value="32.981027300357106" />
-      <entry key="D1" value="64.57470831746821" />
-      <entry key="W1" value="108.33322038066123" />
+      <entry key="MS100" value="0.6155722066724582" />
+      <entry key="MS500" value="0.9075191553171609" />
+      <entry key="S2" value="0.9760317607762247" />
+      <entry key="S5" value="0.9903428719330246" />
+      <entry key="S10" value="0.9951597218200828" />
+      <entry key="S30" value="0.9983841696350888" />
+      <entry key="S60" value="1.0000584283572649" />
+      <entry key="M2" value="1.105961976321396" />
+      <entry key="M5" value="3.617794858403413" />
+      <entry key="M10" value="9.23705378742115" />
+      <entry key="M15" value="13.25200715752642" />
+      <entry key="M30" value="19.481871222217187" />
+      <entry key="H1" value="24.426030147435373" />
+      <entry key="H2" value="29.11101662931752" />
+      <entry key="H4" value="34.54498704605217" />
+      <entry key="D1" value="67.1089420090077" />
+      <entry key="W1" value="111.22237988316984" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -144,7 +139,7 @@
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "git-widget-placeholder": "master",
     "junie.onboarding.icon.badge.shown": "true",
-    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Network_design/Extent_networked",
+    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Timing",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -160,11 +155,11 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Timing" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Examplar_Design" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness/Bidirectional_visibility" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/ISR_Visibility" />
@@ -693,7 +688,7 @@
       <workItem from="1796627438951" duration="1441000" />
       <workItem from="1796630587258" duration="21000" />
       <workItem from="1796634067339" duration="744000" />
-      <workItem from="1796636235414" duration="863000" />
+      <workItem from="1796636235414" duration="5870000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1038,7 +1033,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="705" />
+    <option name="localTasksCounter" value="706" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">

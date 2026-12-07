@@ -1,7 +1,7 @@
 #!/usr/bin/env py39
 # -*- coding: utf-8 -*-
 # @Author   : Junyi
-# @FileName: Visibility_timing.py
+# @FileName: Visibility_timing_exemplar.py
 # @Software : PyCharm
 # Observing PEP 8 coding style
 
@@ -12,6 +12,7 @@ import multiprocessing as mp
 import time
 from multiprocessing import Semaphore
 import pickle
+import csv
 
 
 # mp version
@@ -19,35 +20,30 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
          visibility_extent=None, visibility_start=0, visibility_interval=10, solver_reset_num=1,
          loop=None, return_dict=None, sema=None,
          generative_horizon=30, generative_replications=30,
-         generative_sample_size=5, generative_seed=20261119):
-    """
-    Visibility-timing experiment with separated sender and receiver crowds.
+         generative_sample_size=5, generative_seed=20261119,
+         exemplar_search_iteration=300, experiment_seed=20261120):
+    """Exemplar visibility with an external prior-search population.
 
-    visibility_extent is fixed across timing conditions and determines the
-    proportion of sender agents whose visibility_status is True for the run.
+    External solvers search for exemplar_search_iteration periods before the
+    focal crowd starts. A randomly designated subset of their final solutions
+    forms a fixed exemplar pool. Only focal recipients search thereafter.
 
-    Visibility condition:
-        visibility starts at visibility_start and repeats every
-        visibility_interval periods thereafter, following ordinary local search.
+    Exposure follows the original onset implementation: the first evaluation
+    occurs after visibility_start + visibility_interval focal search steps,
+    and repeats every visibility_interval steps until search_iteration.
+    Thus start=0, interval=10 matches the exemplar extent experiment's schedule.
+    A late start reduces both exposure count and post-exposure search time.
 
-    Interpretation:
-        visibility_start is a zero-based period index.
-            visibility_start = 0 means first visibility follows the first search step.
-            visibility_start = 10 means first visibility follows the eleventh search step.
-        visibility_interval = 5 means visible at visibility_start,
-            visibility_start + 5, visibility_start + 10, ...
+    All seven primary outcomes concern focal recipients only. External ranks
+    are reference points for distinguishing attainment from improvement beyond
+    supplied exemplars. The pool is not updated by either population.
 
-    Both crowds search throughout. Receiver solutions do not feed back into the
-    sender pool. All dependent variables are measured only on the receiver crowd.
-    Adoption-quality trajectories contain one entry per visibility event.
-
-    solver_reset_num controls how many independent sender/receiver crowds
-    are generated and run on the same landscape. The landscape is generated
-    only once per landscape repetition.
+    Condition-independent seeds match landscapes, external search prefixes,
+    visibility assignments, and initial focal crowds across conditions.
+    Exposure order uses a separate RNG. Focal search trajectories can diverge
+    after adoption; identical random draws after exposure are not guaranteed.
     """
     try:
-        np.random.seed(None)
-
         if visibility_interval is None:
             visibility_interval = 10
         visibility_interval = int(visibility_interval)
@@ -58,42 +54,66 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
         if solver_reset_num < 1:
             raise ValueError("solver_reset_num must be a positive integer.")
 
-        # Generate the landscape once, then restart the crowds on the same landscape.
+        if search_iteration is None or int(search_iteration) != search_iteration or search_iteration < 1:
+            raise ValueError("search_iteration must be a positive integer.")
+        if exemplar_search_iteration is None or int(exemplar_search_iteration) != exemplar_search_iteration or exemplar_search_iteration < 1:
+            raise ValueError("exemplar_search_iteration must be a positive integer.")
+        if int(visibility_start) != visibility_start or not 0 <= visibility_start <= search_iteration:
+            raise ValueError("visibility_start must be an integer between 0 and search_iteration.")
+        if visibility_extent is None or not 0 <= visibility_extent <= 1:
+            raise ValueError("visibility_extent must be between 0 and 1.")
+        search_iteration = int(search_iteration)
+        exemplar_search_iteration = int(exemplar_search_iteration)
+        visibility_start = int(visibility_start)
+
+        # Generate the landscape once; use identical landscape seeds across
+        # onset and maturity conditions (and across the three running scripts).
+        landscape_seed = [experiment_seed, N, K, loop if loop is not None else 0]
+        np.random.seed(int(np.random.SeedSequence(landscape_seed).generate_state(1)[0]))
         landscape = Landscape(N=N, K=K)
         solver_reset_returns = []
 
         for solver_reset in range(solver_reset_num):
-            # Sender crowd: solvers who independently search and make solutions visible
+            seed_parts = landscape_seed + [solver_reset]
+
+            # Stage 1: independent external search. Same initial population
+            # and search prefix for every prior-search horizon in a replication.
+            np.random.seed(int(np.random.SeedSequence(seed_parts + [0]).generate_state(1)[0]))
             crowd_sender = Crowd(N=N, agent_num=agent_num, knowledge_breadth=knowledge_breadth,
                                  landscape=landscape)
+            for _ in range(exemplar_search_iteration):
+                crowd_sender.search()
 
-            # Receiver crowd: solvers who independently search and learn from visible sender solutions
-            # Separate RNG: generative measurement cannot change search trajectories.
+            # Designate the same external solver identities at a fixed extent,
+            # independently of how many prior-search periods were completed.
+            np.random.seed(int(np.random.SeedSequence(seed_parts + [1]).generate_state(1)[0]))
+            crowd_sender.set_visibility_status(visibility_extent=visibility_extent)
+            exemplar_pool = [agent.state.copy() for agent in crowd_sender.agents
+                             if agent.visibility_status]
+
+            # Stage 2: a fresh focal crowd; its initialization and initial
+            # search RNG do not depend on the length of prior external search.
+            np.random.seed(int(np.random.SeedSequence(seed_parts + [2]).generate_state(1)[0]))
             generative_rng = np.random.default_rng(
                 [generative_seed, K, loop if loop is not None else 0, solver_reset]
             )
+            exposure_rng = np.random.default_rng(seed_parts + [3])
             crowd_receiver = Crowd(N=N, agent_num=agent_num, knowledge_breadth=knowledge_breadth,
                                    landscape=landscape, generative_sample_size=generative_sample_size,
                                    generative_rng=generative_rng)
-
-            crowd_sender.set_visibility_status(visibility_extent=visibility_extent)
 
             # Search-process trajectory: cumulative mean true fitness of adopted solutions.
             adopted_solution_fitness_across_time = []
 
             for period in range(search_iteration):
-                # Both crowds conduct their own independent search.
-                crowd_sender.search()
+                # Only the focal crowd searches during Stage 2.
                 crowd_receiver.search()
 
                 if (period >= visibility_start) and ((period - visibility_start + 1) % visibility_interval == 0):
-                    # Visible senders disclose their complete current solutions.
-                    crowd_sender.get_visible_pool()
-
-                    # Receiver solutions do not feed back into the sender pool.
-                    crowd_receiver.solution_pool = [
-                        solution.copy() for solution in crowd_sender.solution_pool
-                    ]
+                    # Same fixed pool, freshly shuffled at each exposure.
+                    # Copies prevent adoption from modifying original exemplars.
+                    crowd_receiver.solution_pool = [solution.copy() for solution in exemplar_pool]
+                    exposure_rng.shuffle(crowd_receiver.solution_pool)
                     crowd_receiver.learn_from_visible_pool()
 
                     adopted_solution_fitness_across_time.append(
@@ -134,6 +154,17 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 horizon=generative_horizon, replications=generative_replications
             )
 
+            # Reference ranks and adoption frequency are supplementary diagnostics.
+            # Strictly outperforming an exemplar is not proof of adoption-based causation.
+            best_external_rank = min(landscape.query_fitness_rank(state=agent.state)
+                                     for agent in crowd_sender.agents)
+            best_exemplar_rank = min((landscape.query_fitness_rank(state=state)
+                                      for state in exemplar_pool), default=np.nan)
+            outperform_exemplar = (int(breakthrough_rank < best_exemplar_rank)
+                                    if exemplar_pool else np.nan)
+            outperform_external = int(breakthrough_rank < best_external_rank)
+            adoption_count = len(crowd_receiver.adopted_solution_fitness_history)
+
             solver_reset_returns.append([
                 breakthrough_fitness,
                 breakthrough_rank,
@@ -142,12 +173,18 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 adopted_solution_fitness,
                 adopted_solution_fitness_across_time,
                 generative_potential,
+                adoption_count,
+                best_exemplar_rank,
+                best_external_rank,
+                outperform_exemplar,
+                outperform_external,
             ])
 
         # One landscape repetition returns solver_reset_num sets of outcomes.
         return_dict[loop] = solver_reset_returns
     finally:
-        sema.release()
+        if sema is not None:
+            sema.release()
 
 
 if __name__ == '__main__':
@@ -174,18 +211,24 @@ if __name__ == '__main__':
     # The expected pairwise knowledge overlap is 12^2 / 18 = 8 dimensions.
     knowledge_breadth = 12
 
-    # Visibility extent is fixed; visibility_start is the focal running parameter.
+    # Exemplar visibility extent is held fixed in all three experiments.
     visibility_extent = 1.0
+    # A. PRIMARY: hold exemplar maturity constant and vary exposure onset.
+    experiment_name = "exemplar_visibility_onset"
+    exemplar_search_iteration = 300
     visibility_start_list = [0, 10, 20, 30, 40, 50, 75, 100, 200, 250, 260, 270, 280, 290]
+    conditions = [(exemplar_search_iteration, onset) for onset in visibility_start_list]
 
-    # Visibility starts at visibility_start, then repeats at the specified interval.
+    # Visibility is evaluated every 10 focal search periods after activation.
     visibility_interval = 10
 
-    # Restore the original crowd size of 200 agents per crowd.
+    # 100 external solvers and 100 focal solvers; only focal outcomes are measured.
     agent_num = 100
     concurrency = 100
+    experiment_seed = 20261120  # Match landscape and initialization across designs.
 
-    for visibility_start in visibility_start_list:
+    for exemplar_search_iteration, visibility_start in conditions:
+        run_rows = []
         # DVs
         breakthrough_fitness_across_K = []
         breakthrough_rank_across_K = []
@@ -204,7 +247,7 @@ if __name__ == '__main__':
             try:
                 for loop in range(landscape_iteration):
                     # Close completed processes as the experiment runs.
-                    # Otherwise, keeping all 600 Process objects open can
+                    # Otherwise, keeping all Process objects open can
                     # exhaust the operating system's file-descriptor limit.
                     while True:
                         acquired = sema.acquire(timeout=0.5)
@@ -230,7 +273,9 @@ if __name__ == '__main__':
                                     kwargs=dict(generative_horizon=generative_horizon,
                                                 generative_replications=generative_replications,
                                                 generative_sample_size=generative_sample_size,
-                                                generative_seed=generative_seed))
+                                                generative_seed=generative_seed,
+                                                exemplar_search_iteration=exemplar_search_iteration,
+                                                experiment_seed=experiment_seed))
                     p.start()
                     jobs.append((loop, p))
 
@@ -293,10 +338,11 @@ if __name__ == '__main__':
             )
 
             # Average the cumulative adoption-quality trajectory across landscapes and solver resets.
-            if np.all(np.isnan(time_series_arr)):
-                adopted_solution_fitness_across_time_mean = time_series_arr[0].tolist()
-            else:
-                adopted_solution_fitness_across_time_mean = np.nanmean(time_series_arr, axis=0).tolist()
+            valid_counts = np.sum(~np.isnan(time_series_arr), axis=0)
+            adopted_solution_fitness_across_time_mean = np.divide(
+                np.nansum(time_series_arr, axis=0), valid_counts,
+                out=np.full(time_series_arr.shape[1], np.nan), where=valid_counts > 0
+            ).tolist()
 
             breakthrough_fitness_across_K.append(means[0])
             breakthrough_rank_across_K.append(means[1])
@@ -308,37 +354,53 @@ if __name__ == '__main__':
             )
             generative_potential_across_K.append(generative_potential_mean)
 
-        # Save results across K for each visibility start and visibility interval.
-        with open("visibility_start_{0}_interval_{1}_breakthrough_fitness_across_K_size_{2}".format(
-                visibility_start, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(breakthrough_fitness_across_K, out_file)
+            # Retain run-level records for landscape-clustered inference and
+            # paired comparisons. The seven original pickle structures are unchanged.
+            event_count = (search_iteration - visibility_start) // visibility_interval
+            first_exposure = visibility_start + visibility_interval if event_count else np.nan
+            for loop, landscape_results in enumerate(landscape_returns):
+                for solver_reset, item in enumerate(landscape_results):
+                    run_rows.append([
+                        visibility_start, exemplar_search_iteration, visibility_extent,
+                        visibility_interval, first_exposure, event_count,
+                        search_iteration, N, knowledge_breadth, agent_num, experiment_seed,
+                        K, loop, solver_reset,
+                        *item[:5], item[6], *item[7:]
+                    ])
 
-        with open("visibility_start_{0}_interval_{1}_breakthrough_rank_across_K_size_{2}".format(
-                visibility_start, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(breakthrough_rank_across_K, out_file)
+        # Distinct experiment prefixes prevent overwriting outputs from other designs.
+        # Every filename identifies both the maturity and onset conditions.
+        output_prefix = (f"{experiment_name}_start_{visibility_start}_extent_{visibility_extent}"
+                         f"_interval_{visibility_interval}")
+        output_suffix = f"_across_K_size_{agent_num}_prior_steps_{exemplar_search_iteration}"
+        for metric, values in (
+                ("breakthrough_fitness", breakthrough_fitness_across_K),
+                ("breakthrough_rank", breakthrough_rank_across_K),
+                ("unique_solution_count", unique_solution_count_across_K),
+                ("pairwise_diversity", pairwise_diversity_across_K),
+                ("adopted_solution_fitness", adopted_solution_fitness_across_K),
+                ("adopted_solution_fitness_across_time", adopted_solution_fitness_across_time_across_K),
+                ("generative_potential", generative_potential_across_K)):
+            with open(f"{output_prefix}_{metric}{output_suffix}", 'wb') as out_file:
+                pickle.dump(values, out_file)
 
-        with open("visibility_start_{0}_interval_{1}_unique_solution_count_across_K_size_{2}".format(
-                visibility_start, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(unique_solution_count_across_K, out_file)
-
-        with open("visibility_start_{0}_interval_{1}_pairwise_diversity_across_K_size_{2}".format(
-                visibility_start, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(pairwise_diversity_across_K, out_file)
-
-        with open("visibility_start_{0}_interval_{1}_adopted_solution_fitness_across_K_size_{2}".format(
-                visibility_start, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(adopted_solution_fitness_across_K, out_file)
-
-        with open("visibility_start_{0}_interval_{1}_adopted_solution_fitness_across_time_across_K_size_{2}".format(
-                visibility_start, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(adopted_solution_fitness_across_time_across_K, out_file)
-
-        with open("visibility_start_{0}_interval_{1}_generative_potential_across_K_size_{2}".format(
-                visibility_start, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(generative_potential_across_K, out_file)
+        with open(f"{output_prefix}_size_{agent_num}_prior_steps_{exemplar_search_iteration}_runs.csv",
+                  'w', newline='') as raw_file:
+            writer = csv.writer(raw_file)
+            writer.writerow([
+                'visibility_start', 'exemplar_search_iteration', 'visibility_extent',
+                'visibility_interval', 'first_exposure_period', 'exposure_count',
+                'search_iteration', 'N', 'knowledge_breadth', 'agent_num', 'experiment_seed',
+                'K', 'landscape_replication', 'solver_reset',
+                'breakthrough_fitness', 'breakthrough_rank', 'unique_solution_count',
+                'pairwise_diversity', 'adopted_solution_fitness', 'generative_potential',
+                'adoption_count', 'best_exemplar_rank', 'best_external_rank',
+                'outperform_exemplar', 'outperform_external'
+            ])
+            writer.writerows(run_rows)
 
     t1 = time.time()
     now = datetime.datetime.now()
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
-    print("Visibility Timing with Interval {0}: ".format(visibility_interval),
+    print("{0} with Interval {1}: ".format(experiment_name, visibility_interval),
           time.strftime("%H:%M:%S", time.gmtime(t1 - t0)))
