@@ -4,7 +4,21 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness" />
+    <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Crowd.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Evaluator_Visibility_Extent.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Landscape.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Solver.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Visibility_extent_networked.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/slurm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Crowd.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Crowd.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Evaluator_Visibility_Extent.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Evaluator_Visibility_Extent.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Landscape.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Landscape.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Solver.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Solver.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/Visibility_extent_exemplar.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/Visibility_extent_exemplar.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent_exemplar/slurm" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar/slurm" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -50,22 +64,22 @@
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
       <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0000881360643392" />
-      <entry key="S5" value="1.0289925146936114" />
-      <entry key="S10" value="1.296160945684416" />
-      <entry key="S30" value="2.9203097213889713" />
-      <entry key="S60" value="4.6900998200573145" />
-      <entry key="M2" value="6.996470832026975" />
-      <entry key="M5" value="10.35369932300866" />
-      <entry key="M10" value="12.702099373636154" />
-      <entry key="M15" value="13.829382651466812" />
-      <entry key="M30" value="15.334687673222865" />
-      <entry key="H1" value="16.973637541556606" />
-      <entry key="H2" value="19.72562317998205" />
-      <entry key="H4" value="24.07280285419316" />
-      <entry key="D1" value="54.45316470869732" />
-      <entry key="W1" value="95.99209298319431" />
+      <entry key="MS500" value="1.0000000179901225" />
+      <entry key="S2" value="1.0174980923762238" />
+      <entry key="S5" value="1.3049594519516516" />
+      <entry key="S10" value="1.9509594456395556" />
+      <entry key="S30" value="4.795108661032485" />
+      <entry key="S60" value="8.064147928285955" />
+      <entry key="M2" value="11.97632951995532" />
+      <entry key="M5" value="17.098539533622436" />
+      <entry key="M10" value="20.361106847288703" />
+      <entry key="M15" value="21.868575845431888" />
+      <entry key="M30" value="23.81055139233831" />
+      <entry key="H1" value="25.689202054393" />
+      <entry key="H2" value="28.565474152763716" />
+      <entry key="H4" value="32.97876350067308" />
+      <entry key="D1" value="63.421327220028196" />
+      <entry key="W1" value="104.98438963517187" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -76,34 +90,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="1.3296181023014485E-151" />
-      <entry key="M10" value="3.655394933005844E-76" />
-      <entry key="M15" value="5.23847040820907E-51" />
-      <entry key="M30" value="9.152853239534974E-26" />
-      <entry key="H1" value="5.127628300514582E-13" />
-      <entry key="H2" value="1.37515076370822E-6" />
-      <entry key="H4" value="0.002323537121978315" />
-      <entry key="D1" value="1.1540338540050568" />
-      <entry key="W1" value="3.3490955876987383" />
+      <entry key="M5" value="1.140889127202445E-151" />
+      <entry key="M10" value="3.3860437602724796E-76" />
+      <entry key="M15" value="4.977867536377871E-51" />
+      <entry key="M30" value="8.922281456755335E-26" />
+      <entry key="H1" value="5.062630672319764E-13" />
+      <entry key="H2" value="1.3664072870315569E-6" />
+      <entry key="H4" value="0.002316138591873379" />
+      <entry key="D1" value="1.1534206004657912" />
+      <entry key="W1" value="3.348841285599106" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9526379980439373" />
-      <entry key="MS500" value="0.9903428719330246" />
-      <entry key="S2" value="0.9976649078322386" />
-      <entry key="S5" value="1.0279937340234429" />
-      <entry key="S10" value="1.2954455164482999" />
-      <entry key="S30" value="2.919505741000124" />
-      <entry key="S60" value="4.689381179164621" />
-      <entry key="M2" value="6.995918083800467" />
-      <entry key="M5" value="10.353380361775747" />
-      <entry key="M10" value="12.701910573782383" />
-      <entry key="M15" value="13.829248009965362" />
-      <entry key="M30" value="15.334614175659464" />
-      <entry key="H1" value="16.97359525577934" />
-      <entry key="H2" value="19.72558742828675" />
-      <entry key="H4" value="24.07507985748734" />
-      <entry key="D1" value="55.60716003356522" />
-      <entry key="W1" value="99.34117817209838" />
+      <entry key="MS100" value="0.9659363289248455" />
+      <entry key="MS500" value="0.9930925132702811" />
+      <entry key="S2" value="1.0157218708815128" />
+      <entry key="S5" value="1.3039406432422596" />
+      <entry key="S10" value="1.9500746079736988" />
+      <entry key="S30" value="4.793986407407699" />
+      <entry key="S60" value="8.063021319552467" />
+      <entry key="M2" value="11.97542441367436" />
+      <entry key="M5" value="17.0980126997903" />
+      <entry key="M10" value="20.36079734594812" />
+      <entry key="M15" value="21.868356286149762" />
+      <entry key="M30" value="23.810432978831734" />
+      <entry key="H1" value="25.689136676703395" />
+      <entry key="H2" value="28.56542675282072" />
+      <entry key="H4" value="32.981027300357106" />
+      <entry key="D1" value="64.57470831746821" />
+      <entry key="W1" value="108.33322038066123" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -117,40 +131,40 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Python tests.Python tests for snake_game.tests.test_game_logic.GameLogicTests.test_collision_ends_game.executor&quot;: &quot;Run&quot;,
-    &quot;Python.2-dimentional_lanscape.executor&quot;: &quot;Run&quot;,
-    &quot;Python.Landscape.executor&quot;: &quot;Run&quot;,
-    &quot;Python.visibility_distribution_illustration.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;WebServerToolWindowFactoryState&quot;: &quot;false&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Examplar_Design/Extent&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;python.lsp.tool.dont.ask.Basedpyright&quot;: &quot;true&quot;,
-    &quot;python.lsp.tool.dont.ask.basedpyright&quot;: &quot;true&quot;,
-    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;com.intellij.mcpserver.settings.filter&quot;,
-    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Python tests.Python tests for snake_game.tests.test_game_logic.GameLogicTests.test_collision_ends_game.executor": "Run",
+    "Python.2-dimentional_lanscape.executor": "Run",
+    "Python.Landscape.executor": "Run",
+    "Python.visibility_distribution_illustration.executor": "Run",
+    "RunOnceActivity.OpenProjectViewOnStart": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "WebServerToolWindowFactoryState": "false",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "master",
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Network_design/Extent_networked",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.lsp.tool.dont.ask.Basedpyright": "true",
+    "python.lsp.tool.dont.ask.basedpyright": "true",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "settings.editor.selected.configurable": "com.intellij.mcpserver.settings.filter",
+    "to.speed.mode.migration.done": "true",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Examplar_Design/Extent" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Examplar_Design" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness/Bidirectional_visibility" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness/Extent_vs_theoretical_crowd_size" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Robustness/Extent_over_two_polutations" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/ISR_Visibility" />
@@ -677,6 +691,9 @@
       <workItem from="1796581250596" duration="579000" />
       <workItem from="1796620579325" duration="2735000" />
       <workItem from="1796627438951" duration="1441000" />
+      <workItem from="1796630587258" duration="21000" />
+      <workItem from="1796634067339" duration="744000" />
+      <workItem from="1796636235414" duration="863000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1021,7 +1038,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="704" />
+    <option name="localTasksCounter" value="705" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
