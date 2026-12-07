@@ -166,7 +166,7 @@ if __name__ == '__main__':
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
     t0 = time.time()
 
-    landscape_iteration = 400
+    landscape_iteration = 300
     solver_reset_num = 5  # Fresh sender/receiver crowds per landscape. Set to 1 for the original design.
     search_iteration = 300  # Focal crowd search periods.
     exemplar_search_iteration = search_iteration  # Prior external search periods.
@@ -187,8 +187,7 @@ if __name__ == '__main__':
 
     # Exemplar extent: proportion of external final solutions disclosed.
     # visibility_extent = 0.0 means no exemplars; 1.0 means all exemplars.
-    visibility_extent_list = [0.0, 0.01, 0.02, 0.04, 0.08,
-                              0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    visibility_extent_list = [0.0, 0.02, 0.04, 0.08, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
 
     # Frequency of evaluating the fixed exemplar pool (every x focal periods).
     visibility_interval = 10
