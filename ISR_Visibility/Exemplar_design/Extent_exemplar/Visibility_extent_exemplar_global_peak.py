@@ -33,16 +33,16 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
          generative_horizon=30, generative_replications=30,
          generative_sample_size=5, generative_seed=20261119,
          exemplar_search_iteration=None, sender_knowledge_breadth=None,
-         simulation_seed=20261207):
+         simulation_seed=20261207, exemplar_count=None):
     """
     Exemplar-provision experiment with an external prior-search population
     and a focal recipient crowd on the same NK landscape.
 
-    Stage 1: All external solvers search independently for
-    exemplar_search_iteration periods. Only non-global-peak final solutions
-    are eligible as exemplars. Independently generated replacements preserve
-    the pool size. A randomly chosen fraction (visibility_extent) of the
-    eligible pool is disclosed; the exemplar pool remains fixed thereafter.
+    Stage 1: Generate agent_num distinct, non-global-peak final solutions.
+    Each candidate has the same generation breadth and prior search horizon.
+    Replace rank-1 and duplicate configurations with fresh independent draws.
+    Disclose the first exemplar_count solutions from a common random ordering
+    of this pool. The disclosed solutions stay fixed during recipient search.
 
     Stage 2: The focal crowd searches for search_iteration periods. After
     every visibility_interval local-search periods, recipients evaluate the
@@ -50,17 +50,15 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
     original first-perceived-improvement adoption rule. External solvers
     no longer search or learn during this stage.
 
-    visibility_extent = 0: no exemplars (search-apart benchmark).
-    visibility_extent = 1: all eligible exemplar entries are visible.
-    Extent counts solver entries, not distinct configurations.
+    exemplar_count = 0 gives the searching-apart benchmark; agent_num gives full
+    provision. visibility_extent is accepted for compatibility with earlier callers.
 
     Each solver reset generates a fresh external population and focal crowd
-    on the same landscape. The primary outcome is whether at least one focal
-    recipient holds the global peak at the end of search.
-    Final breakthrough rank and fitness remain complementary outcomes.
+    on the same landscape. The two primary outcomes are the best final recipient
+    rank and whether any recipient holds the global peak at the end of search.
     All focal outcomes exclude external solvers and diagnostic continuations.
-    Sender knowledge breadth can differ from recipient knowledge breadth.
-    Additional diagnostics compare objective exemplar and recipient fitness.
+    Exemplar-generation breadth can differ from recipient knowledge breadth.
+    Diagnostics compare the objective fitness and landscape ranks of both groups.
     Common stage seeds match landscapes, initial focal crowds, and prior search
     across visibility extents if the underlying classes use seeded RNGs.
     """
@@ -83,8 +81,18 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
         exemplar_search_iteration = int(exemplar_search_iteration)
         if exemplar_search_iteration < 1:
             raise ValueError("exemplar_search_iteration must be a positive integer.")
-        if visibility_extent is None or not 0 <= visibility_extent <= 1:
-            raise ValueError("visibility_extent must be between 0 and 1.")
+        if not 1 <= agent_num <= 2 ** N - 1:
+            raise ValueError("The full pool must fit within the non-peak binary configurations.")
+        if visibility_extent is not None:
+            if not 0 <= visibility_extent <= 1:
+                raise ValueError("visibility_extent must be between 0 and 1.")
+            legacy_count = int(round(agent_num * visibility_extent))
+            if exemplar_count is None:
+                exemplar_count = legacy_count
+            elif exemplar_count != legacy_count:
+                raise ValueError("exemplar_count and visibility_extent specify different counts.")
+        if not isinstance(exemplar_count, (int, np.integer)) or not 0 <= exemplar_count <= agent_num:
+            raise ValueError("exemplar_count must be an integer from 0 through agent_num.")
 
         if sender_knowledge_breadth is None:
             sender_knowledge_breadth = knowledge_breadth
@@ -98,35 +106,36 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
         for solver_reset in range(solver_reset_num):
             # Stage 1: External solvers independently generate prior solutions.
             seed_stage(simulation_seed, K, landscape_index, solver_reset, 1)
-            crowd_sender = Crowd(N=N, agent_num=agent_num, knowledge_breadth=sender_knowledge_breadth,
-                                 landscape=landscape)
-
-            for _ in range(exemplar_search_iteration):
-                crowd_sender.search()
-
-            # Exclude all rank-1 final solutions before selecting visible exemplars.
-            # Generate only as many independent replacements as are needed, on
-            # the same landscape and with the same sender knowledge and horizon.
-            # Do not drop whole simulation runs or reduce the eligible pool size.
-            eligible_exemplar_agents = [agent for agent in crowd_sender.agents
-                                       if landscape.query_fitness_rank(state=agent.state) != 1]
-            excluded_global_peak_count = agent_num - len(eligible_exemplar_agents)
-            replacement_round = 0
-            while len(eligible_exemplar_agents) < agent_num:
-                replacement_round += 1
-                if replacement_round > 100:
-                    raise RuntimeError("Could not fill the non-global-peak exemplar pool.")
+            eligible_exemplar_agents = []
+            rank_by_state = {}
+            excluded_global_peak_count = 0
+            excluded_duplicate_count = 0
+            # Initial draws and replacements use the same landscape, breadth and horizon.
+            for _batch in range(101):  # Initial batch plus up to 100 replacement batches.
                 missing = agent_num - len(eligible_exemplar_agents)
-                replacement_crowd = Crowd(N=N, agent_num=missing,
-                                          knowledge_breadth=sender_knowledge_breadth,
-                                          landscape=landscape)
+                candidates = Crowd(N=N, agent_num=missing, knowledge_breadth=sender_knowledge_breadth,
+                                   landscape=landscape)
                 for _ in range(exemplar_search_iteration):
-                    replacement_crowd.search()
-                for agent in replacement_crowd.agents:
-                    if landscape.query_fitness_rank(state=agent.state) == 1:
+                    candidates.search()
+                for agent in candidates.agents:
+                    state = tuple(agent.state)
+                    if state in rank_by_state:
+                        excluded_duplicate_count += 1
+                        continue
+                    rank = landscape.query_fitness_rank(state=agent.state)
+                    if rank == 1:
                         excluded_global_peak_count += 1
-                    else:
-                        eligible_exemplar_agents.append(agent)
+                        continue
+                    rank_by_state[state] = rank
+                    eligible_exemplar_agents.append(agent)
+                if len(eligible_exemplar_agents) == agent_num:
+                    break
+            else:
+                raise RuntimeError(
+                    f"Only {len(eligible_exemplar_agents)} of {agent_num} unique non-peak "
+                    f"exemplars were generated (K={K}, landscape={landscape_index}, "
+                    f"reset={solver_reset}, generation breadth={sender_knowledge_breadth})."
+                )
 
             # Stage 2: A fresh focal crowd searches on the same problem.
             # Separate RNG: generative measurement cannot change search trajectories.
@@ -139,11 +148,9 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                                    landscape=landscape, generative_sample_size=generative_sample_size,
                                    generative_rng=generative_rng)
 
-            # Randomly select eligible exemplar entries once, without replacement.
-            # Freeze their final solutions; no intermediate solutions are disclosed.
+            # The same shuffled pool supplies nested sets across provision counts.
             seed_stage(simulation_seed, K, landscape_index, solver_reset, 3)
-            visible_count = int(round(agent_num * visibility_extent))
-            visible_indices = np.random.choice(agent_num, size=visible_count, replace=False)
+            visible_indices = np.random.permutation(agent_num)[:exemplar_count]
             visible_exemplar_agents = [eligible_exemplar_agents[index] for index in visible_indices]
             exemplar_pool = [agent.state.copy() for agent in visible_exemplar_agents]
 
@@ -158,14 +165,16 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
             best_visible_exemplar_fitness = (max(visible_exemplar_fitness_list)
                                              if visible_exemplar_fitness_list else np.nan)
 
-            best_exemplar_rank = min(landscape.query_fitness_rank(state=agent.state)
-                                     for agent in eligible_exemplar_agents)
+            best_exemplar_rank = min(rank_by_state.values())
+            mean_exemplar_rank = np.mean(list(rank_by_state.values()))
             if best_exemplar_rank <= 1:
                 raise RuntimeError("Global peak present in the eligible exemplar pool.")
-            best_visible_exemplar_rank = (min(landscape.query_fitness_rank(state=state)
-                                              for state in exemplar_pool)
-                                          if exemplar_pool else np.nan)
             visible_exemplar_states = {tuple(state) for state in exemplar_pool}
+            if len(visible_exemplar_states) != exemplar_count:
+                raise RuntimeError("Disclosed unique exemplar count differs from the requested count.")
+            visible_ranks = [rank_by_state[tuple(state)] for state in exemplar_pool]
+            best_visible_exemplar_rank = min(visible_ranks) if visible_ranks else np.nan
+            mean_visible_exemplar_rank = np.mean(visible_ranks) if visible_ranks else np.nan
             if exemplar_pool and best_visible_exemplar_rank <= 1:
                 raise RuntimeError("Global peak present in the visible exemplar pool.")
 
@@ -197,6 +206,8 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 for agent in crowd_receiver.agents
             ]
 
+            mean_recipient_fitness = np.mean(performance_list)
+            mean_recipient_rank = np.mean(fitness_rank_list)
             breakthrough_fitness = max(performance_list)
             breakthrough_rank = min(fitness_rank_list)  # smaller rank means better solution; rank 1 is global best
             global_peak_discovery = int(breakthrough_rank == 1)  # Primary DV: at least one recipient holds the global optimum at the end of search.
@@ -236,7 +247,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 best_exemplar_fitness,
                 mean_visible_exemplar_fitness,
                 best_visible_exemplar_fitness,
-                np.mean(performance_list),
+                mean_recipient_fitness,
                 breakthrough_fitness - best_visible_exemplar_fitness,
                 (float(breakthrough_fitness > best_visible_exemplar_fitness)
                  if visible_exemplar_fitness_list else np.nan),
@@ -250,6 +261,14 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 global_peak_discovery,
                 excluded_global_peak_count,
                 len(exemplar_pool),
+                len(visible_exemplar_states),
+                excluded_duplicate_count,
+                mean_exemplar_rank,
+                mean_visible_exemplar_rank,
+                mean_recipient_rank,
+                mean_recipient_fitness - mean_visible_exemplar_fitness,
+                mean_visible_exemplar_rank - mean_recipient_rank,
+                best_visible_exemplar_rank - breakthrough_rank,
             ])
 
         # One landscape repetition returns solver_reset_num sets of outcomes.
@@ -265,7 +284,7 @@ if __name__ == '__main__':
     t0 = time.time()
 
     landscape_iteration = 300
-    solver_reset_num = 10  # Fresh sender/receiver crowds per landscape. Set to 1 for the original design.
+    solver_reset_num = 5  # Fresh sender/receiver crowds per landscape. Set to 1 for the original design.
     search_iteration = 300  # Focal crowd search periods.
     exemplar_search_iteration = search_iteration  # Prior external search periods.
 
@@ -282,12 +301,12 @@ if __name__ == '__main__':
     # 12/18 = 6/9 = 2/3, matching the old generalists' knowledge coverage.
     # The expected pairwise knowledge overlap is 12^2 / 18 = 8 dimensions.
     knowledge_breadth = 12  # Fixed recipient knowledge breadth.
-    # Equally knowledgeable and more knowledgeable exemplar generators.
-    sender_knowledge_breadth_list = [10, 12, 14]
+    # Exemplar generation: breadth 6 is primary; breadth 14 is the robustness condition.
+    sender_knowledge_breadth_list = [6, 14]
     simulation_seed = 20261207
 
-    # Keep final-state global-peak results separate from earlier outputs.
-    output_dir = Path("exemplar_visibility_global_peak_final_seed_{0}".format(simulation_seed))
+    # Keep the unique-pool experiment separate from earlier entry-based runs.
+    output_dir = Path("unique_exemplar_counts_seed_{0}".format(simulation_seed))
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Diagnostics appended to each run, in the same order as in func().
@@ -301,6 +320,10 @@ if __name__ == '__main__':
         "probability_best_recipient_is_visible_exemplar", "adoption_count",
         "global_peak_discovery",  # Primary binary DV; mean across runs is the discovery probability.
         "excluded_global_peak_count", "visible_exemplar_count",
+        "unique_visible_exemplar_count", "excluded_duplicate_count",
+        "mean_exemplar_rank", "mean_visible_exemplar_rank", "mean_recipient_rank",
+        "mean_fitness_gain_over_visible_exemplars", "mean_rank_gain_over_visible_exemplars",
+        "best_rank_gain_over_visible_exemplars",
     ]
 
     # These contrasts are computed in the parent process against matched v=0 runs.
@@ -317,33 +340,31 @@ if __name__ == '__main__':
         "best_exemplar_fitness_minus_search_apart_best",
         "search_apart_global_peak_discovery",
         "global_peak_discovery_gain_over_search_apart",
+        "search_apart_mean_recipient_rank", "rank_gain_with_exemplar_retained",
     ]
 
-    # Exemplar extent: proportion of eligible non-global-peak entries disclosed.
-    # visibility_extent = 0.0 means no exemplars; 1.0 means all eligible exemplars.
-    visibility_extent_list = [0.0, 0.02, 0.04, 0.08, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
-
-    # Frequency of evaluating the fixed exemplar pool (every x focal periods).
+    # The manipulated quantity is the number of distinct exemplars disclosed.
+    exemplar_count_list = [0, 2, 4, 8, 10, 20, 40, 60, 80, 100]
     visibility_interval = 10
-
-    # 100 eligible exemplar entries and 100 focal solvers; 0.01 exposes one exemplar.
-    # Additional external solvers replace any excluded rank-1 entries.
-    agent_num = 100
+    agent_num = 100  # Size of the eligible exemplar pool and of the focal crowd.
 
     # Limit simultaneous workers because high-K landscapes may be memory-heavy.
     # Increase this only if the compute node has sufficient available memory.
     concurrency = 100
 
     # v=0 must be evaluated first so each treatment can reuse its matched baseline.
-    if visibility_extent_list[0] != 0.0:
-        raise ValueError("visibility_extent_list must start with 0.0.")
+    if exemplar_count_list[0] != 0:
+        raise ValueError("exemplar_count_list must start with the searching-apart count 0.")
 
     for sender_knowledge_breadth in sender_knowledge_breadth_list:
         search_apart_across_K = {}
         sender_reference_across_K = {}
-        print("Sender knowledge breadth: {0}; receiver knowledge breadth: {1}".format(
-            sender_knowledge_breadth, knowledge_breadth), flush=True)
-        for visibility_extent in visibility_extent_list:
+        analysis_role = "primary" if sender_knowledge_breadth == 6 else "robustness"
+        print(f"{analysis_role}: generation breadth {sender_knowledge_breadth}, "
+              f"recipient breadth {knowledge_breadth}", flush=True)
+        for exemplar_count in exemplar_count_list:
+            # Retain the original filename convention and CSV extent for existing readers.
+            visibility_extent = exemplar_count / agent_num
             # DVs
             breakthrough_fitness_across_K = []
             breakthrough_rank_across_K = []
@@ -384,16 +405,17 @@ if __name__ == '__main__':
                             if acquired:
                                 break
 
-                        p = mp.Process(target=func, args=(N, K, agent_num, knowledge_breadth, search_iteration,
-                                                          visibility_extent, visibility_interval, solver_reset_num,
-                                                          loop, return_dict, sema),
-                                       kwargs=dict(generative_horizon=generative_horizon,
+                        p = mp.Process(target=func, args=(N, K, agent_num, knowledge_breadth, search_iteration),
+                                       kwargs=dict(exemplar_count=exemplar_count, visibility_interval=visibility_interval,
+                                                   solver_reset_num=solver_reset_num, loop=loop,
+                                                   return_dict=return_dict, sema=sema,
+                                                   generative_horizon=generative_horizon,
                                                    generative_replications=generative_replications,
                                                    generative_sample_size=generative_sample_size,
                                                    generative_seed=generative_seed,
-                                                    exemplar_search_iteration=exemplar_search_iteration,
-                                                    sender_knowledge_breadth=sender_knowledge_breadth,
-                                                    simulation_seed=simulation_seed))
+                                                   exemplar_search_iteration=exemplar_search_iteration,
+                                                   sender_knowledge_breadth=sender_knowledge_breadth,
+                                                   simulation_seed=simulation_seed))
                         p.start()
                         jobs.append((loop, p))
 
@@ -450,14 +472,15 @@ if __name__ == '__main__':
                 sender_reference = diagnostic_arr[:, [
                     diagnostic_names.index(name) for name in
                     ("mean_exemplar_fitness", "best_exemplar_fitness", "best_exemplar_rank",
-                     "excluded_global_peak_count")
+                     "excluded_global_peak_count", "excluded_duplicate_count", "mean_exemplar_rank")
                 ]]
-                if visibility_extent == 0.0:
+                if exemplar_count == 0:
                     search_apart_across_K[K] = np.column_stack((
                         arr[:, 0], arr[:, 1],
                         diagnostic_arr[:, diagnostic_names.index("mean_recipient_fitness")],
                         arr[:, 3],
                         diagnostic_arr[:, diagnostic_names.index("global_peak_discovery")],
+                        diagnostic_arr[:, diagnostic_names.index("mean_recipient_rank")],
                     ))
                     sender_reference_across_K[K] = sender_reference.copy()
                 elif not np.array_equal(sender_reference, sender_reference_across_K[K]):
@@ -465,7 +488,8 @@ if __name__ == '__main__':
                                        "Check the random generators in Landscape and Crowd.")
 
                 baseline = search_apart_across_K[K]
-                baseline_fitness, baseline_rank, baseline_mean, baseline_dispersion, baseline_peak = baseline.T
+                (baseline_fitness, baseline_rank, baseline_mean, baseline_dispersion,
+                 baseline_peak, baseline_mean_rank) = baseline.T
                 discovered_peak = diagnostic_arr[:, diagnostic_names.index("global_peak_discovery")]
                 visible_best = diagnostic_arr[:, diagnostic_names.index("best_visible_exemplar_fitness")]
                 visible_rank = diagnostic_arr[:, diagnostic_names.index("best_visible_exemplar_rank")]
@@ -488,6 +512,9 @@ if __name__ == '__main__':
                     visible_best - baseline_fitness,
                     all_best - baseline_fitness,
                     baseline_peak, discovered_peak - baseline_peak,
+                    baseline_mean_rank,
+                    # Best-rank gain if both crowds can retain the same visible exemplar.
+                    inheritance_rank - np.fmin(arr[:, 1], visible_rank),
                 ))
                 for index, name in enumerate(paired_names):
                     values = paired_arr[:, index]
@@ -501,7 +528,7 @@ if __name__ == '__main__':
                     loop, solver_reset = divmod(index, solver_reset_num)
                     run_rows.append([
                         simulation_seed, K, loop, solver_reset, sender_knowledge_breadth,
-                        knowledge_breadth, visibility_extent,
+                        knowledge_breadth, visibility_extent, exemplar_count, analysis_role,
                         *arr[index], generative_potential_arr[index],
                         *diagnostic_arr[index], *paired_arr[index],
                     ])
@@ -548,6 +575,7 @@ if __name__ == '__main__':
                 writer.writerow([
                     "simulation_seed", "K", "landscape_index", "solver_reset",
                     "sender_knowledge_breadth", "receiver_knowledge_breadth", "visibility_extent",
+                    "exemplar_count", "analysis_role",
                     "breakthrough_fitness", "breakthrough_rank", "unique_solution_count",
                     "pairwise_diversity", "adopted_solution_fitness", "generative_potential",
                     *diagnostic_names, *paired_names,
