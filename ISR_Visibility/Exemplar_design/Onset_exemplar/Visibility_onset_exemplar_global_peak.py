@@ -299,7 +299,7 @@ if __name__ == '__main__':
     # The expected pairwise knowledge overlap is 12^2 / 18 = 8 dimensions.
     knowledge_breadth = 12  # Fixed recipient knowledge breadth.
     # Exemplar generation: breadth 6 is primary; breadth 14 is the robustness condition.
-    sender_knowledge_breadth_list = [6, 14]
+    sender_knowledge_breadth_list = [6]
     simulation_seed = 20261207
 
     output_dir = Path(f"unique_exemplar_onset_seed_{simulation_seed}")
@@ -342,7 +342,7 @@ if __name__ == '__main__':
     visibility_interval = 10
     agent_num = 100
     concurrency = 100
-    visibility_start_list = [0, 10, 20, 30, 40, 50, 75, 100, 200, 250, 260, 270, 280, 290]
+    visibility_start_list = [0, 10, 20, 40, 80, 100, 200, 250, 260, 270, 280, 290]
     if visibility_start_list[0] != 0:
         raise ValueError("The first onset must be 0 for comparisons with immediate provision.")
 
