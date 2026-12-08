@@ -168,7 +168,7 @@ if __name__ == "__main__":
     landscape_iteration = 100  # Original full-factorial regression budget, per K.
     solver_reset_num = 5
     simulation_seed = 20261207
-    concurrency = 100
+    concurrency = 50
 
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     output_dir = Path(__file__).resolve().parent / f"exemplar_regression_results_{stamp}"
