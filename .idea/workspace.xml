@@ -5,15 +5,14 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Selection_exemplar/Crowd.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Selection_exemplar/Evaluator_Visibility_Rank_Selection_Hard_Extent.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Selection_exemplar/Landscape.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Selection_exemplar/Solver.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Selection_exemplar/Visibility_rank_selection.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Selection_exemplar/slurm" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar/Crowd.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_exemplar/Crowd.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar/Evaluator_Visibility_Timing.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_exemplar/Evaluator_Visibility_Timing.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar/Evaluator_Visibility_Timing_Orientation_Quality.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_exemplar/Evaluator_Visibility_Timing_Orientation_Quality.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar/Landscape.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_exemplar/Landscape.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar/Solver.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_exemplar/Solver.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar/Visibility_onset.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar/Visibility_onset_exemplar_global_peak.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_exemplar/Visibility_onset_exemplar_global_peak.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar/slurm" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_exemplar/slurm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Hard_Extent.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Selection_hard_selection/Rank_based/Evaluator_Visibility_Rank_Selection_Hard_Extent.ipynb" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -140,7 +139,7 @@
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "git-widget-placeholder": "master",
     "junie.onboarding.icon.badge.shown": "true",
-    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Exemplar_design/Onset_Exemplar",
+    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Exemplar_design",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -156,8 +155,8 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Exemplar_design" />
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Onset_Exemplar" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Extent_exemplar" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Timing" />
@@ -689,7 +688,7 @@
       <workItem from="1796627438951" duration="1441000" />
       <workItem from="1796630587258" duration="21000" />
       <workItem from="1796634067339" duration="744000" />
-      <workItem from="1796636235414" duration="24699000" />
+      <workItem from="1796636235414" duration="25606000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1034,7 +1033,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="710" />
+    <option name="localTasksCounter" value="711" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
