@@ -279,7 +279,7 @@ if __name__ == "__main__":
     K_list = list(range(9, N))
     agent_num = 100
     knowledge_breadth = 12
-    sender_knowledge_breadth_list = [6, 14]  # Primary and robustness, respectively.
+    sender_knowledge_breadth_list = [6]  # Primary and robustness, respectively.
     exemplar_count_list = [0, 2, 4, 8, 10, 20, 40, 60, 80, 100]
     selection_rules = ["random", "rank_based"]
     conditions = [(rule, count) for count in exemplar_count_list for rule in selection_rules]

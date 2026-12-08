@@ -1,7 +1,7 @@
 #!/usr/bin/env py39
 # -*- coding: utf-8 -*-
 # @Author   : Junyi
-# @FileName: Visibility_extent_networked.py
+# @FileName: Visibility_extent_networked_global_peak.py
 # @Software : PyCharm
 # Observing PEP 8 coding style
 
@@ -211,6 +211,8 @@ if __name__ == '__main__':
         # DVs
         breakthrough_fitness_across_K = []
         breakthrough_rank_across_K = []
+        global_peak_probability_across_K = []
+        global_peak_hits_by_run_across_K = []
         unique_solution_count_across_K = []
         pairwise_diversity_across_K = []
         adopted_solution_fitness_across_K = []
@@ -298,6 +300,12 @@ if __name__ == '__main__':
             time_series_arr = np.asarray([item[5] for item in returns], dtype=float)
             generative_potential_arr = np.asarray([item[6] for item in returns], dtype=float)
 
+            # One hit per crowd if any solver holds rank 1 at the end of search.
+            # Preserve the landscape/reset grouping before averaging over runs.
+            peak_hits = (arr[:, 1] == 1).reshape(landscape_iteration, solver_reset_num)
+            global_peak_hits_by_run_across_K.append(peak_hits)
+            global_peak_probability_across_K.append(float(peak_hits.mean()))
+
             # The first four DVs are always defined. The visibility-process
             # measure can be np.nan when a run contains no adoption.
             means = arr[:, :4].mean(axis=0)
@@ -338,6 +346,14 @@ if __name__ == '__main__':
         with open("visibility_extent_{0}_interval_{1}_breakthrough_rank_across_K_size_{2}_networked".format(
                 visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
             pickle.dump(breakthrough_rank_across_K, out_file)
+
+        with open("visibility_extent_{0}_interval_{1}_global_peak_probability_across_K_size_{2}_networked".format(
+                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
+            pickle.dump(global_peak_probability_across_K, out_file)
+
+        with open("visibility_extent_{0}_interval_{1}_global_peak_hits_by_run_across_K_size_{2}_networked".format(
+                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
+            pickle.dump(global_peak_hits_by_run_across_K, out_file)
 
         with open("visibility_extent_{0}_interval_{1}_unique_solution_count_across_K_size_{2}_networked".format(
                 visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
