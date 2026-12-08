@@ -7,4 +7,4 @@
 #SBATCH --partition=long
 #SBATCH --cpus-per-task=50
 #SBATCH --ntasks=1
-srun python Visibility_timing.py
+srun python Visibility_onset_networked.py
