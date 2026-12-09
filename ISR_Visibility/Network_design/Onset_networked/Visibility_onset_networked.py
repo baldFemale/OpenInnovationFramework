@@ -16,23 +16,18 @@ import csv
 
 
 def exchange_visible_solutions(crowd, exposure_rng):
-    """Learn from one shuffled, pre-exposure snapshot of public solutions.
-
-    Keep contributor identities so self-exposure can be excluded without
-    excluding identical configurations contributed by other solvers.
-    The adoption and reservoir-sampling rules mirror Crowd.learn_from_visible_pool.
-    """
+    """Screen a frozen snapshot in a fresh random order for each solver."""
     visible_snapshot = [
         (index, agent.state.copy())
         for index, agent in enumerate(crowd.agents)
         if agent.visibility_status
     ]
-    exposure_rng.shuffle(visible_snapshot)
+    if not visible_snapshot:
+        return
 
-    # Every solver observes the same snapshot in the same randomized order,
-    # excluding only its own contribution. No within-event feedback is allowed.
     for index, agent in enumerate(crowd.agents):
-        for contributor_index, solution in visible_snapshot:
+        for pool_index in exposure_rng.permutation(len(visible_snapshot)):
+            contributor_index, solution = visible_snapshot[pool_index]
             if contributor_index == index:
                 continue
             if agent.search(solution=solution):
@@ -60,6 +55,8 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
     """Vary the onset of peer visibility within one searching crowd.
 
     Each exposure uses a fresh snapshot of the public solvers' current states.
+    Each solver independently orders the snapshot, skips its own contribution,
+    and adopts the first solution with strictly higher perceived fitness.
     After visibility_start solo-search periods and another visibility_interval
     local steps, the first exchange occurs. Exchanges repeat at that interval.
     Breakthrough and dispersion use all solvers' final states. The global-peak
@@ -133,13 +130,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
             breakthrough_fitness = max(performance_list)
             breakthrough_rank = min(fitness_rank_list)  # smaller rank means better solution; rank 1 is global best
 
-            # Calculate the number of unique complete solutions among all solvers.
-            full_solution_set = set()
-            for agent in crowd.agents:
-                solution_str = "".join([str(bit) for bit in agent.state])
-                full_solution_set.add(solution_str)
-
-            unique_solution_count = len(full_solution_set)
+            unique_solution_count = crowd.unique_solution_count()
 
             # Average pairwise normalized Hamming distance among all solvers.
             pairwise_diversity = crowd.calculate_pairwise_solution_distance()
@@ -196,9 +187,8 @@ if __name__ == '__main__':
     N = 18
     K_list = list(range(9, N))  # K = 9, 10, ..., 17; Upper-complexity half
 
-    # 12/18 = 6/9 = 2/3, matching the old generalists' knowledge coverage.
-    # The expected pairwise knowledge overlap is 12^2 / 18 = 8 dimensions.
-    knowledge_breadth = 12
+    # As in Extent, each solver knows 9 of 18 dimensions (expected pairwise overlap 4.5).
+    knowledge_breadth = 9
 
     # All solvers disclose their current solutions at each scheduled exchange.
     visibility_extent = 1.0
@@ -369,6 +359,7 @@ if __name__ == '__main__':
                 ("breakthrough_fitness", breakthrough_fitness_across_K),
                 ("breakthrough_rank", breakthrough_rank_across_K),
                 ("global_peak_probability", global_peak_probability_across_K),
+                ("global_peak_discovery", global_peak_hits_by_run_across_K),
                 ("global_peak_hits_by_run", global_peak_hits_by_run_across_K),
                 ("unique_solution_count", unique_solution_count_across_K),
                 ("pairwise_diversity", pairwise_diversity_across_K),

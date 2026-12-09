@@ -15,28 +15,24 @@ import pickle
 
 
 def exchange_visible_solutions(crowd):
-    """Let each solver compare once with a uniformly drawn public peer's solution."""
-    visible_snapshot = []
-    contributor_positions = {}
-    for index, agent in enumerate(crowd.agents):
-        if agent.visibility_status:
-            contributor_positions[index] = len(visible_snapshot)
-            visible_snapshot.append(agent.state.copy())
-
-    if not visible_snapshot:
+    """Compare once with a random visible peer. Solver.search checks cog_fitness."""
+    visible_indices = [index for index, agent in enumerate(crowd.agents) if agent.visibility_status]
+    if not visible_indices:
         return
+    # Freeze the visible states before any solver adopts at this event.
+    solution_pool = [crowd.agents[index].state.copy() for index in visible_indices]
 
-    for index, agent in enumerate(crowd.agents):
-        own_position = contributor_positions.get(index)
-        eligible_count = len(visible_snapshot) - int(own_position is not None)
-        if eligible_count == 0:
+    for agent_index, agent in enumerate(crowd.agents):
+        visible_peer_num = len(visible_indices) - int(agent.visibility_status)
+        if visible_peer_num == 0:
             continue
 
-        # Draw uniformly from eligible contributors, skipping the solver's own position.
-        position = np.random.randint(eligible_count)
-        if own_position is not None and position >= own_position:
-            position += 1
-        if not agent.search(solution=visible_snapshot[position]):
+        # visible_indices are in crowd order. Skip this agent's entry in the pool.
+        pool_index = np.random.randint(visible_peer_num)
+        if agent.visibility_status and visible_indices[pool_index] >= agent_index:
+            pool_index += 1
+        solution = solution_pool[pool_index]
+        if not agent.search(solution=solution):
             continue
 
         crowd.adopted_solution_fitness_history.append(agent.fitness)
@@ -125,29 +121,23 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                     )
 
             # DVs are measured on the entire crowd.
-            performance_list = [agent.fitness for agent in crowd.agents]
+            fitness_list = [agent.fitness for agent in crowd.agents]
             fitness_rank_list = [
                 landscape.query_fitness_rank(state=agent.state)
                 for agent in crowd.agents
             ]
 
-            breakthrough_fitness = max(performance_list)
+            breakthrough_fitness = max(fitness_list)
             breakthrough_rank = min(fitness_rank_list)  # smaller rank means better solution; rank 1 is global best
             global_peak_discovery = breakthrough_rank == 1  # At least one final submission is globally optimal.
 
-            # Calculate the number of unique complete solutions among all solvers.
-            full_solution_set = set()
-            for agent in crowd.agents:
-                solution_str = "".join([str(bit) for bit in agent.state])
-                full_solution_set.add(solution_str)
-
-            unique_solution_count = len(full_solution_set)
+            unique_solution_count = crowd.unique_solution_count()
 
             # Average pairwise normalized Hamming distance among all solvers.
             pairwise_diversity = crowd.calculate_pairwise_solution_distance()
 
             # Search-process measure for visibility.
-            # Use true fitness rather than perceived fitness.
+            # Solver.search compares cog_fitness. Adoption history records objective fitness.
             adopted_solution_fitness = (
                 np.mean(crowd.adopted_solution_fitness_history)
                 if crowd.adopted_solution_fitness_history else np.nan
@@ -302,44 +292,46 @@ if __name__ == '__main__':
                 raise RuntimeError("Missing solver resets: expected {0}, received {1}".format(
                     landscape_iteration * solver_reset_num, len(returns)))
 
-            arr = np.asarray([item[:5] for item in returns], dtype=float)  # shape: (landscape_iteration * solver_reset_num, 5)
-            time_series_arr = np.asarray([item[5] for item in returns], dtype=float)
-            generative_potential_arr = np.asarray([item[6] for item in returns], dtype=float)
+            run_outcomes = np.asarray([item[:5] for item in returns], dtype=float)
+            adopted_solution_fitness_trajectories = np.asarray([item[5] for item in returns], dtype=float)
+            generative_potential_by_run = np.asarray([item[6] for item in returns], dtype=float)
 
             # One hit per crowd if any solver holds rank 1 at the end of search.
             # Preserve the landscape/reset grouping before averaging over runs.
-            peak_hits = np.asarray([item[7] for item in returns], dtype=bool).reshape(
+            global_peak_discovery_by_run = np.asarray([item[7] for item in returns], dtype=bool).reshape(
                 landscape_iteration, solver_reset_num
             )
-            global_peak_discovery_across_K.append(peak_hits)
-            global_peak_probability_across_K.append(float(peak_hits.mean()))
+            global_peak_discovery_across_K.append(global_peak_discovery_by_run)
+            global_peak_probability_across_K.append(float(global_peak_discovery_by_run.mean()))
 
             # The first four DVs are always defined. The visibility-process
             # measure can be np.nan when a run contains no adoption.
-            means = arr[:, :4].mean(axis=0)
+            mean_outcomes = run_outcomes[:, :4].mean(axis=0)
 
             adopted_solution_fitness_mean = (
                 np.nan
-                if np.all(np.isnan(arr[:, 4]))
-                else np.nanmean(arr[:, 4])
+                if np.all(np.isnan(run_outcomes[:, 4]))
+                else np.nanmean(run_outcomes[:, 4])
             )
             # Same aggregation as adopted quality: event mean within each run,
             # then equal-weight mean across runs with at least one adoption.
             generative_potential_mean = (
-                np.nan if np.all(np.isnan(generative_potential_arr))
-                else np.nanmean(generative_potential_arr)
+                np.nan if np.all(np.isnan(generative_potential_by_run))
+                else np.nanmean(generative_potential_by_run)
             )
 
             # Average the cumulative adoption-quality trajectory across landscapes and solver resets.
-            if np.all(np.isnan(time_series_arr)):
-                adopted_solution_fitness_across_time_mean = time_series_arr[0].tolist()
+            if np.all(np.isnan(adopted_solution_fitness_trajectories)):
+                adopted_solution_fitness_across_time_mean = adopted_solution_fitness_trajectories[0].tolist()
             else:
-                adopted_solution_fitness_across_time_mean = np.nanmean(time_series_arr, axis=0).tolist()
+                adopted_solution_fitness_across_time_mean = np.nanmean(
+                    adopted_solution_fitness_trajectories, axis=0
+                ).tolist()
 
-            breakthrough_fitness_across_K.append(means[0])
-            breakthrough_rank_across_K.append(means[1])
-            unique_solution_count_across_K.append(means[2])
-            pairwise_diversity_across_K.append(means[3])
+            breakthrough_fitness_across_K.append(mean_outcomes[0])
+            breakthrough_rank_across_K.append(mean_outcomes[1])
+            unique_solution_count_across_K.append(mean_outcomes[2])
+            pairwise_diversity_across_K.append(mean_outcomes[3])
             adopted_solution_fitness_across_K.append(adopted_solution_fitness_mean)
             adopted_solution_fitness_across_time_across_K.append(
                 adopted_solution_fitness_across_time_mean
