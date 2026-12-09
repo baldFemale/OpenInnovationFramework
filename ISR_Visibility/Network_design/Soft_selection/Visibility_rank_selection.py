@@ -1,7 +1,7 @@
 #!/usr/bin/env py39
 # -*- coding: utf-8 -*-
 # @Author   : Junyi
-# @FileName: Visibility_rank_selection.py
+# @FileName: Visibility_soft_selection.py
 # @Software : PyCharm
 # Observing PEP 8 coding style
 
@@ -15,33 +15,23 @@ from pathlib import Path
 import pickle
 
 
-def set_ranked_visibility(crowd, visible_num):
-    """Publish the current top solvers by objective fitness, breaking cutoff ties at random."""
-    if 0 < visible_num < len(crowd.agents):
-        # Stable sorting preserves the shuffled order among solvers with equal fitness.
-        candidates = np.random.permutation(len(crowd.agents)).tolist()
-        candidates.sort(key=lambda index: crowd.agents[index].fitness, reverse=True)
-        visible_indices = set(candidates[:visible_num])
-    else:
-        visible_indices = range(visible_num)
-
-    for index, agent in enumerate(crowd.agents):
-        agent.visibility_status = index in visible_indices
-
-
 def exchange_visible_solutions(crowd):
-    """Screen visible peers in a fresh random order until Solver.search accepts."""
-    visible_indices = [index for index, agent in enumerate(crowd.agents) if agent.visibility_status]
-    if not visible_indices:
+    """Offer all visible solutions in one shared, objective-fitness order."""
+    # Freeze identities, fitness and states before any solver can adopt.
+    snapshot = [
+        (index, agent.fitness, agent.state.copy())
+        for index, agent in enumerate(crowd.agents) if agent.visibility_status
+    ]
+    if not snapshot:
         return
-    # Freeze the visible states before any solver adopts at this event.
-    solution_pool = [crowd.agents[index].state.copy() for index in visible_indices]
 
+    # Stable sorting leaves tied solutions in one random order shared by all solvers.
+    np.random.shuffle(snapshot)
+    snapshot.sort(key=lambda entry: entry[1], reverse=True)
     for agent_index, agent in enumerate(crowd.agents):
-        for pool_index in np.random.permutation(len(solution_pool)):
-            if visible_indices[pool_index] == agent_index:
+        for contributor_index, _, solution in snapshot:
+            if contributor_index == agent_index:
                 continue
-            solution = solution_pool[pool_index]
             if agent.search(solution=solution):
                 crowd.adopted_solution_fitness_history.append(agent.fitness)
                 if crowd.generative_sample_size:
@@ -64,18 +54,17 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
          generative_horizon=30, generative_replications=30,
          generative_sample_size=5, generative_seed=20261119):
     """
-    Rank-based selection in one crowd that both discloses and learns.
+    Performance-based prioritization in a single population of solvers.
 
-    Every visibility interval, the top round(visibility_extent * agent_num)
-    solvers by current objective fitness disclose their complete solutions.
-    Membership is determined afresh after local search, with ties broken at
-    random. Solvers holding identical solutions each occupy one slot.
+    visibility_extent determines the proportion of solvers whose visibility
+    status is fixed as True for the whole run. Every visibility interval,
+    those solvers disclose their current complete solutions to all other solvers.
     All solvers may learn from the public pool, whether or not they disclose.
 
-    Local search precedes each visibility event. Each solver screens the same
-    pre-exposure snapshot in an independently randomized order, skipping its
-    own contribution. It adopts the first solution with strictly higher
-    perceived fitness, retaining its current solution if none qualifies.
+    After local search, all solvers screen the visible snapshot in descending
+    order of current objective fitness. The platform breaks ties once per event.
+    Each solver skips its own contribution and adopts the first solution with
+    strictly higher perceived fitness, retaining its state if none qualifies.
     Newly adopted configurations may be disclosed at the next visibility event.
 
     solver_reset_num controls how many independent crowds search on the same
@@ -94,8 +83,6 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
         if visibility_extent is None or not 0 <= visibility_extent <= 1:
             raise ValueError("visibility_extent must be between 0 and 1.")
 
-        visible_num = int(round(visibility_extent * agent_num))
-
         solver_reset_num = int(solver_reset_num)
         if solver_reset_num < 1:
             raise ValueError("solver_reset_num must be a positive integer.")
@@ -113,6 +100,9 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                           landscape=landscape, generative_sample_size=generative_sample_size,
                           generative_rng=generative_rng)
 
+            # Randomly assign public visibility once for this entire run.
+            crowd.set_visibility_status(visibility_extent=visibility_extent)
+
             # Search-process trajectory: cumulative mean true fitness of adopted solutions.
             adopted_solution_fitness_across_time = []
 
@@ -121,7 +111,6 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 crowd.search()
 
                 if (period + 1) % visibility_interval == 0:
-                    set_ranked_visibility(crowd, visible_num)
                     exchange_visible_solutions(crowd)
 
                     adopted_solution_fitness_across_time.append(
@@ -205,15 +194,15 @@ if __name__ == '__main__':
     # Visibility frequency: public solutions are refreshed every x periods.
     visibility_interval = 10
 
-    # With 100 solvers, extent 0.03 exposes the current top three at each exchange.
+    # Total crowd size; 0.01 represents one public contributor with 100 solvers.
     agent_num = 100
 
     # Limit simultaneous workers because high-K landscapes may be memory-heavy.
     # Increase this only if the compute node has sufficient available memory.
     concurrency = 100
 
-    # Use the Extent evaluator's filenames in a separate results directory.
-    output_dir = Path("rank_selection")
+    # Preserve Extent's evaluator-compatible filenames in a separate directory.
+    output_dir = Path("soft_selection")
     output_dir.mkdir(exist_ok=True)
 
     for visibility_extent in visibility_extent_list:
@@ -371,5 +360,5 @@ if __name__ == '__main__':
     t1 = time.time()
     now = datetime.datetime.now()
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
-    print("Networked Rank-Based Selection with Interval {0}: ".format(visibility_interval),
+    print("Networked Soft Selection with Interval {0}: ".format(visibility_interval),
           time.strftime("%H:%M:%S", time.gmtime(t1 - t0)))

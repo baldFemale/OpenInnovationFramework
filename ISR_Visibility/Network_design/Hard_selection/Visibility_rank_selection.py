@@ -11,7 +11,50 @@ from Crowd import Crowd
 import multiprocessing as mp
 import time
 from multiprocessing import Semaphore
+from pathlib import Path
 import pickle
+
+
+def set_ranked_visibility(crowd, visible_num):
+    """Publish the current top solvers by objective fitness, breaking cutoff ties at random."""
+    if 0 < visible_num < len(crowd.agents):
+        # Stable sorting preserves the shuffled order among solvers with equal fitness.
+        candidates = np.random.permutation(len(crowd.agents)).tolist()
+        candidates.sort(key=lambda index: crowd.agents[index].fitness, reverse=True)
+        visible_indices = set(candidates[:visible_num])
+    else:
+        visible_indices = range(visible_num)
+
+    for index, agent in enumerate(crowd.agents):
+        agent.visibility_status = index in visible_indices
+
+
+def exchange_visible_solutions(crowd):
+    """Screen visible peers in a fresh random order until Solver.search accepts."""
+    visible_indices = [index for index, agent in enumerate(crowd.agents) if agent.visibility_status]
+    if not visible_indices:
+        return
+    # Freeze the visible states before any solver adopts at this event.
+    solution_pool = [crowd.agents[index].state.copy() for index in visible_indices]
+
+    for agent_index, agent in enumerate(crowd.agents):
+        for pool_index in np.random.permutation(len(solution_pool)):
+            if visible_indices[pool_index] == agent_index:
+                continue
+            solution = solution_pool[pool_index]
+            if agent.search(solution=solution):
+                crowd.adopted_solution_fitness_history.append(agent.fitness)
+                if crowd.generative_sample_size:
+                    # Uniform reservoir sampling over all crowd adoption events.
+                    count = len(crowd.adopted_solution_fitness_history)
+                    event = (agent, agent.state.copy())
+                    if len(crowd.generative_samples) < crowd.generative_sample_size:
+                        crowd.generative_samples.append(event)
+                    else:
+                        sample_index = crowd.generative_rng.integers(count)
+                        if sample_index < crowd.generative_sample_size:
+                            crowd.generative_samples[sample_index] = event
+                break
 
 
 # mp version
@@ -21,20 +64,23 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
          generative_horizon=30, generative_replications=30,
          generative_sample_size=5, generative_seed=20261119):
     """
-    Performance-based prioritization with separated sender and receiver crowds.
+    Rank-based selection in one crowd that both discloses and learns.
 
-    As in the extent experiment, visibility_extent fixes the proportion of
-    randomly designated visible senders throughout each crowd reset. At each
-    visibility event, all their current complete solutions remain accessible.
-    The only treatment change is their evaluation order: highest to lowest
-    objective fitness (ascending numerical NK fitness rank).
+    Every visibility interval, the top round(visibility_extent * agent_num)
+    solvers by current objective fitness disclose their complete solutions.
+    Membership is determined afresh after local search, with ties broken at
+    random. Solvers holding identical solutions each occupy one slot.
+    All solvers may learn from the public pool, whether or not they disclose.
 
-    The initial pool shuffle randomly breaks equal-rank ties. The ranked pool
-    is shared by all recipients, who adopt at most the first perceived
-    improvement using the unchanged crowd learning method.
+    Local search precedes each visibility event. Each solver screens the same
+    pre-exposure snapshot in an independently randomized order, skipping its
+    own contribution. It adopts the first solution with strictly higher
+    perceived fitness, retaining its current solution if none qualifies.
+    Newly adopted configurations may be disclosed at the next visibility event.
 
-    All dependent variables and aggregation procedures match the extent
-    experiment. No selection-strength or recommendation-count parameter is used.
+    solver_reset_num controls how many independent crowds search on the same
+    landscape, which is generated once per landscape repetition.
+    All dependent variables are measured over the entire crowd.
     """
     try:
         np.random.seed(None)
@@ -45,6 +91,11 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
         if visibility_interval < 1:
             raise ValueError("visibility_interval must be a positive integer.")
 
+        if visibility_extent is None or not 0 <= visibility_extent <= 1:
+            raise ValueError("visibility_extent must be between 0 and 1.")
+
+        visible_num = int(round(visibility_extent * agent_num))
+
         solver_reset_num = int(solver_reset_num)
         if solver_reset_num < 1:
             raise ValueError("solver_reset_num must be a positive integer.")
@@ -54,77 +105,55 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
         solver_reset_returns = []
 
         for solver_reset in range(solver_reset_num):
-            # Sender crowd: solvers who independently search and make solutions visible
-            crowd_sender = Crowd(N=N, agent_num=agent_num, knowledge_breadth=knowledge_breadth,
-                                 landscape=landscape)
-
-            # Receiver crowd: solvers who independently search and learn from visible sender solutions
             # Separate RNG: generative measurement cannot change search trajectories.
             generative_rng = np.random.default_rng(
                 [generative_seed, K, loop if loop is not None else 0, solver_reset]
             )
-            crowd_receiver = Crowd(N=N, agent_num=agent_num, knowledge_breadth=knowledge_breadth,
-                                   landscape=landscape, generative_sample_size=generative_sample_size,
-                                   generative_rng=generative_rng)
-
-            crowd_sender.set_visibility_status(visibility_extent=visibility_extent)
+            crowd = Crowd(N=N, agent_num=agent_num, knowledge_breadth=knowledge_breadth,
+                          landscape=landscape, generative_sample_size=generative_sample_size,
+                          generative_rng=generative_rng)
 
             # Search-process trajectory: cumulative mean true fitness of adopted solutions.
             adopted_solution_fitness_across_time = []
 
             for period in range(search_iteration):
-                # Both crowds conduct their own independent search.
-                crowd_sender.search()
-                crowd_receiver.search()
+                # All solvers conduct their own independent local search.
+                crowd.search()
 
                 if (period + 1) % visibility_interval == 0:
-                    # Visible senders disclose their complete current solutions.
-                    crowd_sender.get_visible_pool()
-
-                    # Stable sorting preserves the initial random order for ties.
-                    # Lower numerical NK ranks indicate higher objective fitness.
-                    # Keep every visible entry; change evaluation priority only.
-                    crowd_receiver.solution_pool = sorted(
-                        (solution.copy() for solution in crowd_sender.solution_pool),
-                        key=lambda solution: landscape.query_fitness_rank(state=solution)
-                    )
-                    crowd_receiver.learn_from_visible_pool()
+                    set_ranked_visibility(crowd, visible_num)
+                    exchange_visible_solutions(crowd)
 
                     adopted_solution_fitness_across_time.append(
-                        np.mean(crowd_receiver.adopted_solution_fitness_history)
-                        if crowd_receiver.adopted_solution_fitness_history else np.nan
+                        np.mean(crowd.adopted_solution_fitness_history)
+                        if crowd.adopted_solution_fitness_history else np.nan
                     )
 
-            # DVs are measured only on the receiver crowd.
-            performance_list = [agent.fitness for agent in crowd_receiver.agents]
+            # DVs are measured on the entire crowd.
+            fitness_list = [agent.fitness for agent in crowd.agents]
             fitness_rank_list = [
                 landscape.query_fitness_rank(state=agent.state)
-                for agent in crowd_receiver.agents
+                for agent in crowd.agents
             ]
 
-            breakthrough_fitness = max(performance_list)
+            breakthrough_fitness = max(fitness_list)
             breakthrough_rank = min(fitness_rank_list)  # smaller rank means better solution; rank 1 is global best
+            global_peak_discovery = breakthrough_rank == 1  # At least one final submission is globally optimal.
 
-            # Calculate the number of unique complete solutions among receiver agents.
-            full_solution_set = set()
-            for agent in crowd_receiver.agents:
-                solution_str = "".join([str(bit) for bit in agent.state])
-                full_solution_set.add(solution_str)
+            unique_solution_count = crowd.unique_solution_count()
 
-            unique_solution_count = len(full_solution_set)
-
-            # Average pairwise normalized Hamming distance among receiver agents.
-            pairwise_diversity = crowd_receiver.calculate_pairwise_solution_distance()
+            # Average pairwise normalized Hamming distance among all solvers.
+            pairwise_diversity = crowd.calculate_pairwise_solution_distance()
 
             # Search-process measure for visibility.
-            # Use true fitness rather than perceived fitness.
+            # Solver.search compares cog_fitness. Adoption history records objective fitness.
             adopted_solution_fitness = (
-                np.mean(crowd_receiver.adopted_solution_fitness_history)
-                if crowd_receiver.adopted_solution_fitness_history else np.nan
+                np.mean(crowd.adopted_solution_fitness_history)
+                if crowd.adopted_solution_fitness_history else np.nan
             )
 
             # Post-run independent continuations do not modify the observed paths.
-            generative_potential = crowd_receiver.calculate_generative_potential(
+            generative_potential = crowd.calculate_generative_potential(
                 horizon=generative_horizon, replications=generative_replications
             )
 
@@ -136,6 +165,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 adopted_solution_fitness,
                 adopted_solution_fitness_across_time,
                 generative_potential,
+                global_peak_discovery,
             ])
 
         # One landscape repetition returns solver_reset_num sets of outcomes.
@@ -151,7 +181,7 @@ if __name__ == '__main__':
     t0 = time.time()
 
     landscape_iteration = 400
-    solver_reset_num = 5  # Fresh sender/receiver crowds per landscape. Set to 1 for the original design.
+    solver_reset_num = 10  # Fresh crowds per landscape.
     search_iteration = 300
 
     # Generative potential: H independent local-search opportunities per continuation.
@@ -164,30 +194,34 @@ if __name__ == '__main__':
     N = 18
     K_list = list(range(9, N))  # K = 9, 10, ..., 17; Upper-complexity half
 
-    # 12/18 = 6/9 = 2/3, matching the old generalists' knowledge coverage.
-    # The expected pairwise knowledge overlap is 12^2 / 18 = 8 dimensions.
-    knowledge_breadth = 12
+    # Each solver knows half the dimensions; expected pairwise overlap is 9^2 / 18 = 4.5.
+    knowledge_breadth = 9
 
-    # Match the extent experiment's grid. With 100 senders, v=0.0 and
-    # v=0.01 expose zero and one sender, respectively; ranking has no effect.
-    # Reuse those two existing random-evaluation results when plotting.
-    visibility_extent_list = [0.0, 0.01, 0.02, 0.04, 0.08,
-                              0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    # Visibility extent: proportion of solvers whose solutions are publicly visible.
+    # visibility_extent = 0.0 means no peer solutions are visible.
+    # visibility_extent = 1.0 means all solvers disclose their solutions to all other solvers.
+    visibility_extent_list = [0.0, 0.03, 0.06, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
 
-    # Visibility frequency: sender solutions become visible every x periods.
+    # Visibility frequency: public solutions are refreshed every x periods.
     visibility_interval = 10
 
-    # With 100 senders, extent 0.01 represents one visible sender.
+    # With 100 solvers, extent 0.03 exposes the current top three at each exchange.
     agent_num = 100
 
     # Limit simultaneous workers because high-K landscapes may be memory-heavy.
     # Increase this only if the compute node has sufficient available memory.
     concurrency = 100
 
+    # Use the Extent evaluator's filenames in a separate results directory.
+    output_dir = Path("rank_selection")
+    output_dir.mkdir(exist_ok=True)
+
     for visibility_extent in visibility_extent_list:
         # DVs
         breakthrough_fitness_across_K = []
         breakthrough_rank_across_K = []
+        global_peak_probability_across_K = []
+        global_peak_discovery_across_K = []
         unique_solution_count_across_K = []
         pairwise_diversity_across_K = []
         adopted_solution_fitness_across_K = []
@@ -203,7 +237,7 @@ if __name__ == '__main__':
             try:
                 for loop in range(landscape_iteration):
                     # Close completed processes as the experiment runs.
-                    # Otherwise, keeping all 600 Process objects open can
+                    # Otherwise, keeping all Process objects open can
                     # exhaust the operating system's file-descriptor limit.
                     while True:
                         acquired = sema.acquire(timeout=0.5)
@@ -271,73 +305,71 @@ if __name__ == '__main__':
                 raise RuntimeError("Missing solver resets: expected {0}, received {1}".format(
                     landscape_iteration * solver_reset_num, len(returns)))
 
-            arr = np.asarray([item[:5] for item in returns], dtype=float)  # shape: (landscape_iteration * solver_reset_num, 5)
-            time_series_arr = np.asarray([item[5] for item in returns], dtype=float)
-            generative_potential_arr = np.asarray([item[6] for item in returns], dtype=float)
+            run_outcomes = np.asarray([item[:5] for item in returns], dtype=float)
+            adopted_solution_fitness_trajectories = np.asarray([item[5] for item in returns], dtype=float)
+            generative_potential_by_run = np.asarray([item[6] for item in returns], dtype=float)
+
+            # One hit per crowd if any solver holds rank 1 at the end of search.
+            # Preserve the landscape/reset grouping before averaging over runs.
+            global_peak_discovery_by_run = np.asarray([item[7] for item in returns], dtype=bool).reshape(
+                landscape_iteration, solver_reset_num
+            )
+            global_peak_discovery_across_K.append(global_peak_discovery_by_run)
+            global_peak_probability_across_K.append(float(global_peak_discovery_by_run.mean()))
 
             # The first four DVs are always defined. The visibility-process
             # measure can be np.nan when a run contains no adoption.
-            means = arr[:, :4].mean(axis=0)
+            mean_outcomes = run_outcomes[:, :4].mean(axis=0)
 
             adopted_solution_fitness_mean = (
                 np.nan
-                if np.all(np.isnan(arr[:, 4]))
-                else np.nanmean(arr[:, 4])
+                if np.all(np.isnan(run_outcomes[:, 4]))
+                else np.nanmean(run_outcomes[:, 4])
             )
             # Same aggregation as adopted quality: event mean within each run,
             # then equal-weight mean across runs with at least one adoption.
             generative_potential_mean = (
-                np.nan if np.all(np.isnan(generative_potential_arr))
-                else np.nanmean(generative_potential_arr)
+                np.nan if np.all(np.isnan(generative_potential_by_run))
+                else np.nanmean(generative_potential_by_run)
             )
 
             # Average the cumulative adoption-quality trajectory across landscapes and solver resets.
-            if np.all(np.isnan(time_series_arr)):
-                adopted_solution_fitness_across_time_mean = time_series_arr[0].tolist()
+            if np.all(np.isnan(adopted_solution_fitness_trajectories)):
+                adopted_solution_fitness_across_time_mean = adopted_solution_fitness_trajectories[0].tolist()
             else:
-                adopted_solution_fitness_across_time_mean = np.nanmean(time_series_arr, axis=0).tolist()
+                adopted_solution_fitness_across_time_mean = np.nanmean(
+                    adopted_solution_fitness_trajectories, axis=0
+                ).tolist()
 
-            breakthrough_fitness_across_K.append(means[0])
-            breakthrough_rank_across_K.append(means[1])
-            unique_solution_count_across_K.append(means[2])
-            pairwise_diversity_across_K.append(means[3])
+            breakthrough_fitness_across_K.append(mean_outcomes[0])
+            breakthrough_rank_across_K.append(mean_outcomes[1])
+            unique_solution_count_across_K.append(mean_outcomes[2])
+            pairwise_diversity_across_K.append(mean_outcomes[3])
             adopted_solution_fitness_across_K.append(adopted_solution_fitness_mean)
             adopted_solution_fitness_across_time_across_K.append(
                 adopted_solution_fitness_across_time_mean
             )
             generative_potential_across_K.append(generative_potential_mean)
 
-        # Save rank-based results using the extent experiment's metric suffixes.
-        with open("visibility_rank_selection_extent_{0}_interval_{1}_breakthrough_fitness_across_K_size_{2}".format(
-                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(breakthrough_fitness_across_K, out_file)
-
-        with open("visibility_rank_selection_extent_{0}_interval_{1}_breakthrough_rank_across_K_size_{2}".format(
-                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(breakthrough_rank_across_K, out_file)
-
-        with open("visibility_rank_selection_extent_{0}_interval_{1}_unique_solution_count_across_K_size_{2}".format(
-                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(unique_solution_count_across_K, out_file)
-
-        with open("visibility_rank_selection_extent_{0}_interval_{1}_pairwise_diversity_across_K_size_{2}".format(
-                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(pairwise_diversity_across_K, out_file)
-
-        with open("visibility_rank_selection_extent_{0}_interval_{1}_adopted_solution_fitness_across_K_size_{2}".format(
-                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(adopted_solution_fitness_across_K, out_file)
-
-        with open("visibility_rank_selection_extent_{0}_interval_{1}_adopted_solution_fitness_across_time_across_K_size_{2}".format(
-                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(adopted_solution_fitness_across_time_across_K, out_file)
-
-        with open("visibility_rank_selection_extent_{0}_interval_{1}_generative_potential_across_K_size_{2}".format(
-                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(generative_potential_across_K, out_file)
+        # The basenames, dimensions and order of K match the random Extent results.
+        for measure, values in (
+                ("breakthrough_fitness", breakthrough_fitness_across_K),
+                ("breakthrough_rank", breakthrough_rank_across_K),
+                ("global_peak_probability", global_peak_probability_across_K),
+                ("global_peak_discovery", global_peak_discovery_across_K),
+                ("global_peak_hits_by_run", global_peak_discovery_across_K),
+                ("unique_solution_count", unique_solution_count_across_K),
+                ("pairwise_diversity", pairwise_diversity_across_K),
+                ("adopted_solution_fitness", adopted_solution_fitness_across_K),
+                ("adopted_solution_fitness_across_time", adopted_solution_fitness_across_time_across_K),
+                ("generative_potential", generative_potential_across_K)):
+            filename = (f"visibility_extent_{visibility_extent}_interval_{visibility_interval}_"
+                        f"{measure}_across_K_size_{agent_num}_networked")
+            with (output_dir / filename).open("wb") as out_file:
+                pickle.dump(values, out_file)
 
     t1 = time.time()
     now = datetime.datetime.now()
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
-    print("Rank-Based Selection across Visibility Extent with Interval {0}: ".format(visibility_interval),
+    print("Networked Rank-Based Selection with Interval {0}: ".format(visibility_interval),
           time.strftime("%H:%M:%S", time.gmtime(t1 - t0)))
