@@ -15,7 +15,7 @@ import pickle
 
 
 def exchange_visible_solutions(crowd):
-    """Learn from one shuffled, pre-exposure snapshot of public solutions.
+    """Each solver screens the pre-exposure snapshot in its own random order.
 
     Keep contributor identities so self-exposure can be excluded without
     excluding identical configurations contributed by other solvers.
@@ -26,12 +26,14 @@ def exchange_visible_solutions(crowd):
         for index, agent in enumerate(crowd.agents)
         if agent.visibility_status
     ]
-    np.random.shuffle(visible_snapshot)
+    if not visible_snapshot:
+        return
 
-    # Every solver observes the same snapshot in the same randomized order,
-    # excluding only its own contribution. No within-event feedback is allowed.
+    # Shuffle a separate ordering for each solver while keeping the public states fixed.
     for index, agent in enumerate(crowd.agents):
-        for contributor_index, solution in visible_snapshot:
+        exposure_order = visible_snapshot.copy()
+        np.random.shuffle(exposure_order)
+        for contributor_index, solution in exposure_order:
             if contributor_index == index:
                 continue
             if agent.search(solution=solution):
@@ -63,9 +65,10 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
     those solvers disclose their current complete solutions to all other solvers.
     All solvers may learn from the public pool, whether or not they disclose.
 
-    Local search precedes each visibility event. Learning uses one shuffled
-    pre-exposure snapshot, excludes self-exposure by contributor identity,
-    and accepts at most the first strictly improving perceived solution.
+    Local search precedes each visibility event. Each solver screens the same
+    pre-exposure snapshot in an independently randomized order, skipping its
+    own contribution. It adopts the first solution with strictly higher
+    perceived fitness, retaining its current solution if none qualifies.
     Newly adopted configurations may be disclosed at the next visibility event.
 
     solver_reset_num controls how many independent crowds search on the same
@@ -190,14 +193,13 @@ if __name__ == '__main__':
     N = 18
     K_list = list(range(9, N))  # K = 9, 10, ..., 17; Upper-complexity half
 
-    # 12/18 = 6/9 = 2/3, matching the old generalists' knowledge coverage.
-    # The expected pairwise knowledge overlap is 12^2 / 18 = 8 dimensions.
-    knowledge_breadth = 12
+    # Each solver knows half the dimensions; expected pairwise overlap is 9^2 / 18 = 4.5.
+    knowledge_breadth = 9
 
     # Visibility extent: proportion of solvers whose solutions are publicly visible.
     # visibility_extent = 0.0 means no peer solutions are visible.
     # visibility_extent = 1.0 means all solvers disclose their solutions to all other solvers.
-    visibility_extent_list = [0.0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
+    visibility_extent_list = [0.0, 0.03, 0.06, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
 
     # Visibility frequency: public solutions are refreshed every x periods.
     visibility_interval = 10
