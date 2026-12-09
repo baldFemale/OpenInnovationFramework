@@ -128,6 +128,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
 
             breakthrough_fitness = max(performance_list)
             breakthrough_rank = min(fitness_rank_list)  # smaller rank means better solution; rank 1 is global best
+            global_peak_discovery = breakthrough_rank == 1  # At least one final submission is globally optimal.
 
             # Calculate the number of unique complete solutions among all solvers.
             full_solution_set = set()
@@ -160,6 +161,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 adopted_solution_fitness,
                 adopted_solution_fitness_across_time,
                 generative_potential,
+                global_peak_discovery,
             ])
 
         # One landscape repetition returns solver_reset_num sets of outcomes.
@@ -212,7 +214,7 @@ if __name__ == '__main__':
         breakthrough_fitness_across_K = []
         breakthrough_rank_across_K = []
         global_peak_probability_across_K = []
-        global_peak_hits_by_run_across_K = []
+        global_peak_discovery_across_K = []
         unique_solution_count_across_K = []
         pairwise_diversity_across_K = []
         adopted_solution_fitness_across_K = []
@@ -302,8 +304,10 @@ if __name__ == '__main__':
 
             # One hit per crowd if any solver holds rank 1 at the end of search.
             # Preserve the landscape/reset grouping before averaging over runs.
-            peak_hits = (arr[:, 1] == 1).reshape(landscape_iteration, solver_reset_num)
-            global_peak_hits_by_run_across_K.append(peak_hits)
+            peak_hits = np.asarray([item[7] for item in returns], dtype=bool).reshape(
+                landscape_iteration, solver_reset_num
+            )
+            global_peak_discovery_across_K.append(peak_hits)
             global_peak_probability_across_K.append(float(peak_hits.mean()))
 
             # The first four DVs are always defined. The visibility-process
@@ -351,9 +355,12 @@ if __name__ == '__main__':
                 visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
             pickle.dump(global_peak_probability_across_K, out_file)
 
-        with open("visibility_extent_{0}_interval_{1}_global_peak_hits_by_run_across_K_size_{2}_networked".format(
-                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
-            pickle.dump(global_peak_hits_by_run_across_K, out_file)
+        # Both filenames store the same run-level indicators; the evaluator uses global_peak_hits_by_run.
+        for measure in ("global_peak_discovery", "global_peak_hits_by_run"):
+            filename = (f"visibility_extent_{visibility_extent}_interval_{visibility_interval}_"
+                        f"{measure}_across_K_size_{agent_num}_networked")
+            with open(filename, 'wb') as out_file:
+                pickle.dump(global_peak_discovery_across_K, out_file)
 
         with open("visibility_extent_{0}_interval_{1}_unique_solution_count_across_K_size_{2}_networked".format(
                 visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
