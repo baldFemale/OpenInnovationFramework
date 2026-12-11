@@ -142,14 +142,14 @@ def func(N, K, agent_num, knowledge_breadth, search_iteration, visibility_extent
 
 if __name__ == "__main__":
     # Regression budget per condition and K. Five independent crowds share each landscape.
-    landscape_iteration = 100
+    landscape_iteration = 200
     solver_reset_num = 5
     search_iteration = 300
     N = 18
     K_list = list(range(9, N))
-    knowledge_breadth = 9
+    knowledge_breadth = 11
     agent_num = 100
-    concurrency = 50
+    concurrency = 100
 
     visibility_interval = 10
     visibility_extent_list = [0.0, 0.03, 0.06, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
