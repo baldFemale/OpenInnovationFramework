@@ -180,7 +180,7 @@ if __name__ == '__main__':
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
     t0 = time.time()
 
-    landscape_iteration = 400
+    landscape_iteration = 500
     solver_reset_num = 10  # Fresh crowds per landscape.
     search_iteration = 300
 

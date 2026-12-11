@@ -1,7 +1,7 @@
 #!/usr/bin/env py39
 # -*- coding: utf-8 -*-
 # @Author   : Junyi
-# @FileName: Visibility_rank_selection.py
+# @FileName: Visibility_hard_selection_plus_prioritization.py
 # @Software : PyCharm
 # Observing PEP 8 coding style
 
@@ -30,18 +30,22 @@ def set_ranked_visibility(crowd, visible_num):
 
 
 def exchange_visible_solutions(crowd):
-    """Screen visible peers in a fresh random order until Solver.search accepts."""
-    visible_indices = [index for index, agent in enumerate(crowd.agents) if agent.visibility_status]
-    if not visible_indices:
+    """Offer all visible solutions in one shared, objective-fitness order."""
+    # Freeze identities, fitness and states before any solver can adopt.
+    snapshot = [
+        (index, agent.fitness, agent.state.copy())
+        for index, agent in enumerate(crowd.agents) if agent.visibility_status
+    ]
+    if not snapshot:
         return
-    # Freeze the visible states before any solver adopts at this event.
-    solution_pool = [crowd.agents[index].state.copy() for index in visible_indices]
 
+    # Stable sorting leaves tied solutions in one random order shared by all solvers.
+    np.random.shuffle(snapshot)
+    snapshot.sort(key=lambda entry: entry[1], reverse=True)
     for agent_index, agent in enumerate(crowd.agents):
-        for pool_index in np.random.permutation(len(solution_pool)):
-            if visible_indices[pool_index] == agent_index:
+        for contributor_index, _, solution in snapshot:
+            if contributor_index == agent_index:
                 continue
-            solution = solution_pool[pool_index]
             if agent.search(solution=solution):
                 crowd.adopted_solution_fitness_history.append(agent.fitness)
                 if crowd.generative_sample_size:
@@ -64,7 +68,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
          generative_horizon=30, generative_replications=30,
          generative_sample_size=5, generative_seed=20261119):
     """
-    Rank-based selection in one crowd that both discloses and learns.
+    Hard selection and performance-ranked screening in one crowd.
 
     Every visibility interval, the top round(visibility_extent * agent_num)
     solvers by current objective fitness disclose their complete solutions.
@@ -72,10 +76,11 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
     random. Solvers holding identical solutions each occupy one slot.
     All solvers may learn from the public pool, whether or not they disclose.
 
-    Local search precedes each visibility event. Each solver screens the same
-    pre-exposure snapshot in an independently randomized order, skipping its
-    own contribution. It adopts the first solution with strictly higher
-    perceived fitness, retaining its current solution if none qualifies.
+    Every solver screens the same frozen pool in descending order of
+    pre-exchange objective fitness. Tied visible solutions share one random
+    order per event. Each solver skips its own contribution and adopts the
+    first strict improvement in its own perceived fitness. If none qualifies,
+    the solver keeps its current solution.
     Newly adopted configurations may be disclosed at the next visibility event.
 
     solver_reset_num controls how many independent crowds search on the same
@@ -180,7 +185,7 @@ if __name__ == '__main__':
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
     t0 = time.time()
 
-    landscape_iteration = 400
+    landscape_iteration = 500
     solver_reset_num = 10  # Fresh crowds per landscape.
     search_iteration = 300
 
@@ -212,8 +217,8 @@ if __name__ == '__main__':
     # Increase this only if the compute node has sufficient available memory.
     concurrency = 100
 
-    # Use the Extent evaluator's filenames in a separate results directory.
-    output_dir = Path("rank_selection")
+    # Keep the evaluator-compatible filenames in a treatment-specific directory.
+    output_dir = Path("hard_selection_plus_prioritization")
     output_dir.mkdir(exist_ok=True)
 
     for visibility_extent in visibility_extent_list:
@@ -371,5 +376,5 @@ if __name__ == '__main__':
     t1 = time.time()
     now = datetime.datetime.now()
     print(now.strftime("%Y-%m-%d %H:%M:%S"))
-    print("Networked Rank-Based Selection with Interval {0}: ".format(visibility_interval),
+    print("Networked Hard Selection Plus Prioritization with Interval {0}: ".format(visibility_interval),
           time.strftime("%H:%M:%S", time.gmtime(t1 - t0)))
