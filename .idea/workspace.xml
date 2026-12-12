@@ -5,16 +5,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/Visibility_extent_onset_selection_regression.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/merge_visibility_batches.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked_knowledge_9/.RDataTmp" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/.RDataTmp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked_knowledge_9/.Rhistory" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/.Rhistory" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked_knowledge_9/Crowd.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/Crowd.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked_knowledge_9/Landscape.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/Landscape.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked_knowledge_9/Solver.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/Solver.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked_knowledge_9/Visibility_extent_onset_selection_regression.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked_knowledge_9/Visibility_extent_onset_selection_robustness_log_extent.Rmd" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/Visibility_extent_onset_selection_robustness_log_extent.Rmd" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked_knowledge_9/slurm" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/slurm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/.RDataTmp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Full_range_regression_networked/.Rhistory" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -698,7 +692,7 @@
       <workItem from="1797063013286" duration="4451000" />
       <workItem from="1797071324083" duration="631000" />
       <workItem from="1797073154941" duration="13000" />
-      <workItem from="1797073222094" duration="1775000" />
+      <workItem from="1797073222094" duration="2317000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1043,7 +1037,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="736" />
+    <option name="localTasksCounter" value="737" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
