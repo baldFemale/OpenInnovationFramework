@@ -4,13 +4,13 @@ output:
   html_document:
     toc: false
 params:
-  data_path: "/Volumes/T7/data/gst-1010-26/Regression/Full_range_regression/visibility_extent_onset_selection_results_20261202_214847/visibility_extent_onset_selection_runs.csv"
+  data_path: "/Volumes/T7/data/gst-1010-26/ISR_Visibility_6/Full_range_regression_networked_1/visibility_extent_onset_selection_results_20261212_194218_240128/visibility_extent_onset_selection_runs.csv"
   table_dir: "regression_tables"
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
-# Install once if needed: install.packages(c("data.table", "fixest", "knitr", "rmarkdown"))
+# Install once if needed: install.packages(c("data.table", "fixest", "knitr", "rmarkdown", "htmltools"))
 library(data.table)
 library(fixest)
 library(knitr)
@@ -37,7 +37,7 @@ stopifnot(file.exists(params$data_path))
 df <- fread(params$data_path, na.strings = c("", "nan", "NaN", "NA"))
 required <- c("Extent", "Onset", "PerformanceSelection", "K", "landscape_id",
               "solver_reset", "breakthrough_rank", "pairwise_diversity",
-              "adopted_solution_fitness")
+              "adopted_solution_fitness", "adoption_count", "SelectionRule")
 stopifnot(all(required %in% names(df)))
 stopifnot(!anyNA(df$Extent), !anyNA(df$K), !anyNA(df$landscape_id),
           !anyNA(df$solver_reset), all(df$Extent >= 0 & df$Extent <= 1))
@@ -47,11 +47,20 @@ landscape_cells <- unique(df[, .(landscape_id, Extent, Onset, PerformanceSelecti
 stopifnot(!anyDuplicated(landscape_cells$landscape_id))
 rm(landscape_cells)
 
+# The networked run uses five resets per landscape. Orientation is observed
+# exactly for crowds with at least one adoption.
+stopifnot(all(df$solver_reset %in% 0:4), nrow(df) == 5L * uniqueN(df$landscape_id),
+          all(is.finite(df$breakthrough_rank)), all(is.finite(df$pairwise_diversity)),
+          all(is.na(df$adopted_solution_fitness) == (df$adoption_count == 0L)))
+
 # Extent = 0 is a separate benchmark: onset/selection do not exist.
+stopifnot(df[Extent == 0, all(is.na(Onset) & is.na(PerformanceSelection) &
+                             SelectionRule == "none" & adoption_count == 0L)])
 reg <- df[Extent > 0]
 stopifnot(nrow(reg) > 0, !anyNA(reg$Onset),
           all(reg$Onset >= 0 & reg$Onset < 300),
-          all(reg$PerformanceSelection %in% c(0, 1)))
+          all(reg$PerformanceSelection %in% c(0, 1)),
+          all(reg$SelectionRule == ifelse(reg$PerformanceSelection == 1, "soft", "random")))
 # Reverse breakthrough rank so that higher values indicate better performance.
 reg[, negative_rank := -breakthrough_rank]
 # Divide onset by 100: a unit represents 100 search periods.
@@ -61,19 +70,18 @@ reg[, `:=`(Extent_sq = Extent^2, Onset_scaled_sq = Onset_scaled^2)]
 
 coverage <- reg[, .(Runs = .N, Landscapes = uniqueN(landscape_id)),
                 by = .(Extent, Onset, PerformanceSelection, K)]
-expected_extents <- c(.01,.02,.04,.06,.08,.1,.2,.3,.4,.5,.6,.7,.8,.9,1)
-expected_onsets <- c(0,10,20,30,40,50,75,100,200,250,270,280,290)
+# Match the experimental grid in Full_range_regression_networked_1.
+expected_extents <- c(.02, .04, .06, .08, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1)
+expected_onsets <- c(0, 10, 20, 40, 80, 100, 200, 250, 260, 270, 280, 290)
 expected_cells <- CJ(Extent = expected_extents, Onset = expected_onsets,
                      PerformanceSelection = 0:1, K = 9:17)
-missing_cells <- fsetdiff(expected_cells, coverage[, .(Extent, Onset, PerformanceSelection, K)])
-if (nrow(missing_cells) > 0L) {
-  warning("Some intended factorial configurations are absent.", immediate. = TRUE)
+if (!fsetequal(expected_cells, coverage[, .(Extent, Onset, PerformanceSelection, K)])) {
+  warning("The observed configurations differ from the planned networked design.", immediate. = TRUE)
 }
 if (any(coverage$Runs != 500L | coverage$Landscapes != 100L)) {
   warning("Some observed configurations do not have the planned 500 runs on 100 landscapes.",
           immediate. = TRUE)
 }
-
 ```
 
 # Additive nonlinear regression
@@ -83,7 +91,8 @@ For each outcome, estimate
 $$Y_{ij}=\beta_0+\beta_1 E+\beta_2 E^2+\beta_3 O+\beta_4 O^2+\beta_5 S+\gamma_K+\varepsilon_{ij},$$
 
 where $O$ is onset divided by 100, $S=0$ is random evaluation and $S=1$ is
-performance-based evaluation. No treatment interaction terms are included.
+performance-based evaluation (the `soft` rule in this run). No treatment
+interaction terms are included.
 The regressions use positive-extent observations only, because onset and
 selection are undefined for searching apart ($E=0$). Complexity fixed effects
 ($\gamma_K$) are included, and standard errors are clustered by `landscape_id`.
@@ -204,17 +213,17 @@ complexity ($K$) fixed effects, negative rank, onset scaling, and landscape-leve
 clustering.
 
 - Panel A (Proposition 1): quadratic log-transformed extent for breakthrough
-  discovery and dispersion, using $z=\log(1+E/c)$ with $c=0.01$ (the smallest
-  positive experimental extent); linear untransformed extent for orientation
-  (expected positive average trend).
-- Panel B (Proposition 2): quadratic onset for all three outcomes. Proposition
-  2(a) anticipates stable or modestly increasing dispersion followed by a sharp
-  decline. The strict inverted-U test is therefore stronger than the proposition's
-  allowance for a flat initial segment.
-- Panel C (Section 4.3, selection findings): binary performance-based selection
+  discovery and dispersion, using $z=\log(1+E/c)$ with $c=0.01$ as in the
+  manuscript. The smallest positive extent in this run is $0.02$. The model for
+  orientation uses untransformed extent and tests for a positive linear trend.
+- Panel B retains quadratic onset for all three outcomes. Proposition 2(a)
+  predicts that dispersion increases with delay, most sharply near the end of
+  search. Propositions 2(b) and 2(c) predict inverted U shapes for orientation
+  and breakthrough discovery, respectively. Only these two outcomes receive
+  directional inverted-U tests in Panel B.
+- Panel C (Proposition 3): binary performance-based selection
   versus random selection, with expected negative effects on breakthrough
-  discovery and dispersion and a positive effect on orientation. The supplied
-  manuscript does not explicitly number these findings as Proposition 3.
+  discovery and dispersion and a positive effect on orientation.
 
 Panel A uses the matched extent experiment rather than pooling incompatible
 onsets and selection rules. The zero-extent benchmark is generated only once
@@ -235,7 +244,7 @@ reg_extent <- rbindlist(list(
   copy(df[Extent > 0 & Onset == 0 & PerformanceSelection == 0])
 ), use.names = TRUE)
 reg_extent[, `:=`(negative_rank = -breakthrough_rank, Extent_sq = Extent^2)]
-# Scale fixed at the smallest positive experimental extent, not fitted to outcomes.
+# Retain the manuscript scale of 0.01 even though the new grid starts at 0.02.
 extent_log_scale <- 0.01
 reg_extent[, Extent_log := log1p(Extent / extent_log_scale)]
 reg_extent[, Extent_log_sq := Extent_log^2]
@@ -246,9 +255,9 @@ stopifnot(any(reg_extent$Extent == 0), any(reg_extent$Extent == 1),
           !anyDuplicated(reg_extent, by = c("landscape_id", "solver_reset")))
 extent_coverage <- reg_extent[, .(Runs = .N, Landscapes = uniqueN(landscape_id)),
                               by = .(Extent, K)]
-if (nrow(extent_coverage) != length(c(0, expected_extents)) * length(9:17) ||
+if (!fsetequal(CJ(Extent = c(0, expected_extents), K = 9:17), extent_coverage[, .(Extent, K)]) ||
     any(extent_coverage$Runs != 500L | extent_coverage$Landscapes != 100L)) {
-  warning("Panel A has incomplete or unequal extent-by-K cells; check the input CSV.",
+  warning("Panel A has incomplete or unequal extent-by-K cells. Check the input CSV.",
           immediate. = TRUE)
 }
 
@@ -259,15 +268,18 @@ panel_specs <- list(
   A = list(title = "Panel A. Extent (Proposition 1)",
            term = "Extent_log", square = "Extent_log_sq", label = "Log extent",
            linear_term = "Extent", linear_label = "Extent (untransformed)",
-           shape = c("U", "U", "Positive linear"),
+           quadratic = c(TRUE, TRUE, FALSE),
+           shape = c("U", "U", "Positive"),
            fe = "K", scale = 1, log_scale = extent_log_scale),
   B = list(title = "Panel B. Onset (Proposition 2)",
            term = "Onset_scaled", square = "Onset_scaled_sq", label = "Onset",
-           shape = rep("Inverted U", 3),
+           quadratic = rep(TRUE, 3),
+           shape = c("Inverted U", "Positive", "Inverted U"),
            fe = c("Extent", "PerformanceSelection", "K"), scale = 100),
-  C = list(title = "Panel C. Selection (Section 4.3)",
+  C = list(title = "Panel C. Selection (Proposition 3)",
            term = "PerformanceSelection", square = NULL,
            label = "Performance-based selection",
+           quadratic = rep(FALSE, 3),
            shape = c("Negative", "Negative", "Positive"),
            fe = c("Extent", "Onset", "K"), scale = 1)
 )
@@ -276,7 +288,8 @@ panel_models <- lapply(names(panel_specs), function(id) {
   spec <- panel_specs[[id]]
   result <- lapply(seq_along(panel_outcomes), function(j) {
     rhs <- spec$term
-    if (spec$shape[j] %in% c("U", "Inverted U")) {
+    # Choose the regression form independently of the predicted direction.
+    if (spec$quadratic[j]) {
       rhs <- paste(rhs, spec$square, sep = " + ")
     } else if (!is.null(spec$linear_term)) {
       rhs <- spec$linear_term
@@ -308,6 +321,11 @@ with standard errors multiplied by the same positive factor $1/(c+E)$.
 Thus the directional tests are unchanged by this conversion. Bounds, turning
 points and finite Fieller interval endpoints are back-transformed using
 $E=c(\exp(z)-1)$. Turning points and their intervals are reported in original units.
+
+For dispersion in Panel B, the slopes and turning point describe the pooled
+quadratic fit. The dash in the U-test row indicates that Proposition 2(a)
+predicts an increase. The onset comparisons below examine the late increase
+directly under each selection rule.
 
 ```{r panel-diagnostics}
 panel_fmt4 <- function(x) ifelse(is.finite(x), sprintf("%.4f", x), "NA")
@@ -349,8 +367,9 @@ panel_fieller <- function(b, V, df_t, scale, log_scale = NULL) {
   paste0("[", panel_fmt4(ci[1]), ", ", panel_fmt4(ci[2]), "]")
 }
 
-panel_shape_test <- function(m, spec, expected, data) {
-  if (!expected %in% c("U", "Inverted U")) return(NULL)
+panel_shape_test <- function(m, spec, j, data) {
+  if (!spec$quadratic[j]) return(NULL)
+  expected <- spec$shape[j]
   tt <- c(spec$term, spec$square)
   stopifnot(all(tt %in% names(coef(m))))
   b <- unname(coef(m)[tt])
@@ -368,14 +387,18 @@ panel_shape_test <- function(m, spec, expected, data) {
   slope_var <- diag(L %*% V %*% t(L))
   stopifnot(all(is.finite(slope_var)), all(slope_var > 0), df_t > 0)
   ses <- sqrt(slope_var)
-  tstat <- slopes / ses
-  # Directional alternative specified by the proposition, not selected from estimates.
-  direction <- if (expected == "U") c(-1, 1) else c(1, -1)
-  endpoint_p <- pt(direction * tstat, df = df_t, lower.tail = FALSE)
+  # Only test a U or inverted U if the proposition predicts that shape.
+  # Keep the fitted slopes and vertex for onset dispersion (Proposition 2a).
+  endpoint_p <- u_p <- NULL
+  if (expected %in% c("U", "Inverted U")) {
+    direction <- if (expected == "U") c(-1, 1) else c(1, -1)
+    endpoint_p <- pt(direction * slopes / ses, df = df_t, lower.tail = FALSE)
+    u_p <- max(endpoint_p)
+  }
   turning <- if (b[2] == 0) NA_real_ else -b[1] / (2 * b[2])
   list(bounds = panel_original_units(bounds, spec$scale, spec$log_scale),
        slopes = slopes, se = ses,
-       endpoint_p = endpoint_p, u_p = max(endpoint_p),
+       endpoint_p = endpoint_p, u_p = u_p,
        turning = panel_original_units(turning, spec$scale, spec$log_scale),
        turning_inside = is.finite(turning) && turning > bounds[1] && turning < bounds[2],
        ci = panel_fieller(b, V, df_t, spec$scale, spec$log_scale))
@@ -384,7 +407,7 @@ panel_shape_test <- function(m, spec, expected, data) {
 panel_tests <- lapply(names(panel_specs), function(id) {
   spec <- panel_specs[[id]]
   setNames(lapply(seq_along(panel_outcomes), function(j) {
-    panel_shape_test(panel_models[[id]][[j]], spec, spec$shape[j], panel_data[[id]])
+    panel_shape_test(panel_models[[id]][[j]], spec, j, panel_data[[id]])
   }), panel_headers)
 })
 names(panel_tests) <- names(panel_specs)
@@ -397,7 +420,7 @@ below the cell. Each coefficient uses four decimal places; its standard
 error uses five. Endpoint slopes and their standard errors use the same
 precision. The test interval is in original units.
 
-```{r panel-regression-table}
+```{r panel-regression-table, results='asis'}
 panel_col <- function(m, spec, j, test, data) {
   ct <- coeftable(m, vcov = ~landscape_id)
   coef_cells <- function(term) {
@@ -419,7 +442,8 @@ panel_col <- function(m, spec, j, test, data) {
       paste0("[", panel_fmt4(test$bounds[1]), ", ", panel_fmt4(test$bounds[2]), "]"),
       panel_fmt4(test$slopes[1]), paste0("(", panel_fmt5(test$se[1]), ")"),
       panel_fmt4(test$slopes[2]), paste0("(", panel_fmt5(test$se[2]), ")"),
-      panel_fmt4(test$turning), test$ci, panel_p(test$u_p))
+      panel_fmt4(test$turning), test$ci,
+      if (is.null(test$u_p)) "--" else panel_p(test$u_p))
     out <- c(out, diagnostics)
   }
   c(out, "Yes", "Yes",
@@ -468,7 +492,7 @@ panel_note <- paste(
   "Panel A uses immediate visibility and random selection at positive extents and includes the actual search-apart benchmark at zero for negative rank and dispersion; orientation is undefined at zero.",
   "Panels B and C include positive extents only because onset and selection are undefined for searching apart.",
   paste0("Panel A uses z = log(1 + Extent / ", extent_log_scale,
-         ") and its square for negative rank and dispersion, with the scale fixed at the smallest positive experimental extent. ",
+         ") and its square for negative rank and dispersion, using the fixed manuscript scale. ",
          "Orientation uses untransformed extent. Onset is uncentered and divided by 100."),
   "Breakthrough discovery is negative rank, so higher values indicate better solutions.",
   "Orientation is conditional on adoption; random selection is the reference category.",
@@ -477,24 +501,28 @@ panel_note <- paste(
   "Bounds, turning points, and 95% Fieller confidence sets are in original units.",
   "The directional U-test takes the larger of the two one-sided endpoint-slope p-values (Lind and Mehlum 2010).",
   "Unbounded denotes a Fieller set that is unbounded on the regression-predictor scale; it may be disjoint.",
-  "The strict inverted-U test for onset-dispersion is stronger than Proposition 2(a), which permits an initially flat relationship.",
+  "Proposition 2(a) predicts that dispersion increases most near the end of search. Panel B reports the fitted dispersion turning point for comparison and omits the U-test for this outcome.",
   "The linear extent-orientation model tests the average linear trend, not monotonicity at every extent.",
   "Turning points outside the observed interval are extrapolations, not evidence of a U shape. Dashes indicate nonapplicable entries."
 )
 if (isTRUE(getOption("knitr.in.progress"))) {
-  print(kable(panel_combined, align = c("l", "r", "r", "r"),
-              caption = "Robustness of visibility design by proposition"))
+  tab_html <- kable(panel_combined, format = "html", align = c("l", "r", "r", "r"),
+                    caption = "Robustness of visibility design by proposition")
+  cat(knitr::raw_html(tab_html))  # Preserve numbered headers and literal dashes.
+  cat("\n\n<p><em>Note.</em> ", htmltools::htmlEscape(panel_note), "</p>\n\n", sep = "")
 } else {
   print(panel_combined, row.names = FALSE, right = TRUE)
+  cat("\nNote: ", panel_note, "\n", sep = "")
 }
-cat("\nNote: ", panel_note, "\n", sep = "")
 ```
 
 ## LaTeX code for the three-panel regression table
 
-Run this separate chunk to print the entire LaTeX table, including its note,
-for direct copying into the manuscript. The `.tex` file is also saved alongside
-the original pooled regression table. The preamble requires `booktabs`.
+Copy the entire output of `panel-latex-table` into the manuscript, or use
+`regression_tables/visibility_proposition_panels.tex`. It keeps the manuscript's
+`longtable` layout, caption macros, and `fig:extent` reference. The manuscript
+uses `longtable`, `array`, `booktabs`, and `hyperref`. Test intervals, Fieller
+confidence sets, and landscape counts remain in the detailed table and CSV.
 
 ```{r panel-latex-table, results='markup', comment=NA}
 # All entries are controlled labels or formatted numbers; escape the percent
@@ -509,41 +537,237 @@ panel_latex_cell <- function(x) {
   x[x == "Log extent"] <- "$z$ (log extent)"
   x[x == "Log extent squared"] <- "$z^2$"
   x[x == "Onset squared"] <- "Onset$^2$"
+  x[x == "U-test p-value"] <- "U-test $p$-value"
   x
 }
 panel_latex_row <- function(x) paste0(paste(panel_latex_cell(x), collapse = " & "), " \\\\")
-panel_latex_body <- unlist(lapply(names(panel_specs), function(id) {
+
+# Pull each row by label from the fitted results. Keep coefficient/SE pairs
+# together and use the same page-break opportunities as the manuscript.
+panel_latex_block <- function(id) {
   tab <- panel_tables[[id]]
-  c("\\midrule", paste0("\\multicolumn{4}{l}{\\textit{", panel_specs[[id]]$title, "}} \\\\"),
-    vapply(seq_len(nrow(tab)), function(i) panel_latex_row(as.character(unlist(tab[i, ]))),
-           character(1)))
-}), use.names = FALSE)
+  spec <- panel_specs[[id]]
+  quadratic <- !is.null(spec$square)
+  rule <- "% =================================================="
+  space <- c("\\addlinespace[3pt]", "")
 
-panel_latex_note <- panel_note
-panel_latex_note <- sub("complexity (K)", "complexity ($K$)", panel_latex_note, fixed = TRUE)
-panel_latex_note <- sub("negative rank,", "negative rank ($-\\mathrm{Rank}$),", panel_latex_note, fixed = TRUE)
-panel_latex_note <- sub("* p < 0.10, ** p < 0.05, *** p < 0.01",
-                        "$^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$",
-                        panel_latex_note, fixed = TRUE)
-panel_latex_note <- gsub("%", "\\%", panel_latex_note, fixed = TRUE)
+  row <- function(label, se = FALSE, keep = TRUE, compact = FALSE) {
+    i <- match(label, tab[[1]])
+    stopifnot(!is.na(i), !se || tab[[1]][i + 1L] == "")
+    cells <- function(k, together) {
+      values <- panel_latex_cell(unlist(tab[k, -1], use.names = FALSE))
+      stopifnot(length(values) == 3L, !anyNA(values), !any(values == "NA"))
+      paste0(paste(paste0("& ", values), collapse = if (compact) " " else "\n"),
+             if (together) " \\\\*" else " \\\\")
+    }
+    c(panel_latex_cell(label), cells(i, se || keep),
+      if (se) cells(i + 1L, keep), "")
+  }
 
+  c(rule, paste("%", sub(" \\(.*", "", spec$title)), rule, "",
+    if (id != "A") c("\\midrule", ""),
+    "\\multicolumn{4}{l}{", paste0("    \\textbf{", spec$title, "}"), "} \\\\*[3pt]", "",
+    row(spec$label, se = TRUE, keep = FALSE),
+    if (quadratic) row(paste(spec$label, "squared"), se = TRUE, keep = FALSE),
+    if (!is.null(spec$linear_label)) row(spec$linear_label, se = TRUE, keep = FALSE),
+    space,
+    row("Expected relationship", keep = quadratic, compact = TRUE),
+    if (quadratic) c(
+      row("Slope at lower bound", se = TRUE),
+      row("Slope at upper bound", se = TRUE),
+      row("Turning point (original units)"),
+      row("U-test p-value", keep = FALSE),
+      space
+    ),
+    row(panel_fe_labels[[id]], compact = TRUE),
+    row("K fixed effects", compact = TRUE),
+    row("Observations", compact = TRUE),
+    row("R-squared", keep = FALSE, compact = TRUE))
+}
+
+# The caption, widths, continuation headers, and note follow the manuscript.
+panel_latex_header <- r"---({
+\begingroup
+
+\makeatletter
+\renewcommand{\LT@makecaption}[3]{%
+    \LT@mcol\LT@cols c{%
+        \hbox to\z@{%
+            \hss
+            \parbox[t]{\LTcapwidth}{%
+                \ifx#1\@gobble
+                    \centering
+                    \EGT\TableCaptionFontStyle
+                    #3\par
+                \else
+                    \@maketablecaption{#2}{#3}%
+                \fi
+            }%
+            \hss
+        }%
+    }%
+}
+\makeatother
+
+% ==================================================
+% Table formatting
+% ==================================================
+
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.85}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{4pt}
+\setlength{\aboverulesep}{1pt}
+\setlength{\belowrulesep}{1pt}
+
+\begin{longtable}{
+    @{}
+    >{\raggedright\arraybackslash}
+    p{\dimexpr0.40\textwidth-6\tabcolsep\relax}
+    >{\centering\arraybackslash}p{0.20\textwidth}
+    >{\centering\arraybackslash}p{0.20\textwidth}
+    >{\centering\arraybackslash}p{0.20\textwidth}
+    @{}
+}
+
+\caption{Regression Results}
+\label{tab:regression}\\
+
+% ==================================================
+% First page header
+% ==================================================
+
+\toprule
+\textbf{Variables and tests}
+& \textbf{(1) --Rank}
+& \textbf{(2) Dispersion}
+& \textbf{(3) Orientation} \\
+\midrule
+\endfirsthead
+
+% ==================================================
+% Subsequent page headers
+% ==================================================
+
+\caption[]{Regression Results (Continued)}\\
+
+\toprule
+\textbf{Variables and tests}
+& \textbf{(1) --Rank}
+& \textbf{(2) Dispersion}
+& \textbf{(3) Orientation} \\
+\midrule
+\endhead
+
+% ==================================================
+% Footer for intermediate pages
+% ==================================================
+
+\midrule
+\multicolumn{4}{r}{
+    \footnotesize\textit{Continued on next page}
+} \\
+\endfoot
+
+% Footer for the final page
+\endlastfoot
+)---"
+panel_latex_footer <- r"---(% ==================================================
+% Table notes
+% ==================================================
+
+\bottomrule
+
+\multicolumn{4}{@{}p{\textwidth}@{}}{
+\footnotesize\raggedright
+\textit{Notes:} Standard errors clustered at the landscape level are in parentheses. Panel A uses $z = \log(1 + \mathrm{Extent}/0.01)$ and its square for negative rank and dispersion to accommodate the highly asymmetric U-shaped relationships observed in \autoref{fig:extent}. The logarithmic transformation expands the scale at small extent values and compresses it at large extent values. Onset is scaled in units of $100$ search periods for ease of interpretation. In Panel B, Proposition 2(a) predicts that dispersion increases most near the end of search. The turning point in column (2) describes the fitted curve across both selection rules. We report U-tests only for hypothesized U and inverted-U shapes. Breakthrough discovery is negative rank ($-\mathrm{Rank}$), so higher values indicate better solutions. Random selection is the reference category. Stars denote two-sided coefficient tests: $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.
+}\\
+
+\end{longtable}
+\endgroup
+})---"
 panel_latex_code <- paste(c(
-  "\\begin{table}[htbp]", "\\centering",
-  "\\caption{Robustness of the Effects of Visibility Extent, Onset, and Selection}",
-  "\\label{tab:robust_visibility_propositions}", "\\footnotesize",
-  "\\setlength{\\tabcolsep}{4pt}", "\\renewcommand{\\arraystretch}{0.90}",
-  "\\begin{tabular}{lrrr}", "\\toprule",
-  panel_latex_row(c("Variables and tests", "(1) $-\\mathrm{Rank}$",
-                    "(2) Dispersion", "(3) Orientation")),
-  panel_latex_body, "\\bottomrule", "\\end{tabular}", "\\par\\smallskip",
-  "\\begin{minipage}{\\linewidth}", "\\footnotesize\\raggedright",
-  paste0("\\textit{Notes:} ", panel_latex_note),
-  "\\end{minipage}", "\\end{table}"
+  panel_latex_header,
+  unlist(lapply(names(panel_specs), panel_latex_block), use.names = FALSE),
+  panel_latex_footer
 ), collapse = "\n")
 writeLines(panel_latex_code, file.path(params$table_dir, "visibility_proposition_panels.tex"))
 cat(panel_latex_code, "\n", sep = "")
 ```
 
+
+## When does delaying visibility increase dispersion?
+
+Figure 3 varies onset under full visibility and random selection. Panel B pools
+all positive extents and both selection rules. To assess Proposition 2(a)
+without imposing a quadratic shape, we estimate a separate effect for each
+observed onset. The first and last ten-period delays provide equal-length
+comparisons. A positive late-minus-early difference means a larger increase
+at the end. The final column identifies the largest observed rise per ten
+periods across adjacent onset levels, accounting for uneven spacing.
+The largest rise is a descriptive comparison.
+
+```{r onset-dispersion-check, results='asis'}
+onset_check <- function(d, sample_name) {
+  # Retain the Panel B controls that vary within each sample.
+  controls <- c("Extent", "PerformanceSelection", "K")
+  fe <- controls[vapply(d[, ..controls], uniqueN, integer(1)) > 1L]
+  f <- as.formula(paste("pairwise_diversity ~ i(Onset, ref = 0) |",
+                        paste(fe, collapse = " + ")))
+  m <- feols(f, data = d, vcov = ~landscape_id)
+  grid <- sort(unique(d$Onset))
+  stopifnot(all(c(0, 10, 280, 290) %in% grid), min(grid) == 0, max(grid) == 290)
+  terms <- paste0("Onset::", grid[-1])
+  b <- coef(m)[terms]
+  V <- vcov(m)[terms, terms, drop = FALSE]
+  stopifnot(all(is.finite(b)), all(is.finite(V)))
+
+  # Row 1 represents the reference onset. Differences use the full covariance.
+  levels_map <- rbind(0, diag(length(b)))
+  steps <- sweep(diff(levels_map), 1L, diff(grid) / 10, "/")
+  early <- levels_map[match(10, grid), ]
+  late <- levels_map[match(290, grid), ] - levels_map[match(280, grid), ]
+  L <- rbind(early, late, late - early)
+  est <- drop(L %*% b)
+  se <- sqrt(diag(L %*% V %*% t(L)))
+  peak <- which.max(drop(steps %*% b))
+  data.frame(Sample = sample_name, N = nobs(m),
+             early = est[1], early_se = se[1], late = est[2], late_se = se[2],
+             late_minus_early = est[3], difference_se = se[3],
+             largest_rise_from = grid[peak], largest_rise_to = grid[peak + 1L],
+             row.names = NULL)
+}
+
+onset_dispersion <- rbind(
+  onset_check(reg[Extent == 1 & PerformanceSelection == 0], "Full extent, random"),
+  onset_check(reg[PerformanceSelection == 0], "All positive extents, random"),
+  onset_check(reg[PerformanceSelection == 1], "All positive extents, performance-based"),
+  onset_check(reg, "Panel B, pooled")
+)
+fwrite(onset_dispersion, file.path(params$table_dir, "visibility_onset_dispersion_contrasts.csv"))
+onset_cell <- function(x, se) sprintf("%+.4f (%.5f)", x, se)
+onset_summary <- with(onset_dispersion, data.frame(
+  Sample, "Onset 0 to 10" = onset_cell(early, early_se),
+  "Onset 280 to 290" = onset_cell(late, late_se),
+  "Late minus early" = onset_cell(late_minus_early, difference_se),
+  "Largest rise" = paste(largest_rise_from, "to", largest_rise_to),
+  check.names = FALSE))
+if (isTRUE(getOption("knitr.in.progress"))) {
+  cat(knitr::raw_html(kable(onset_summary, format = "html", align = c("l", rep("r", 4)),
+      caption = "Changes in dispersion by onset interval and selection rule")))
+} else {
+  print(onset_summary, row.names = FALSE, right = TRUE)
+}
+```
+
+All four models include complexity fixed effects. The models pooling extents
+include extent fixed effects, and the pooled model also controls for selection.
+Standard errors in parentheses are clustered by landscape. Changes here are
+per ten periods, while Panel B reports fitted slopes per 100 periods.
+The turning point in Panel B is the vertex of a fitted quadratic. It need
+not coincide with the observed onset at which mean dispersion peaks.
 
 # Complementary extent-grid robustness check
 
@@ -557,7 +781,7 @@ and 0.04 for dispersion (manuscript). These are reference levels, not imposed
 or estimated turning points. The fitted minimum is reported separately from
 the contrasts, with no post-selection p-value or confidence interval attached.
 
-```{r extent-grid-robustness}
+```{r extent-grid-robustness, results='asis'}
 extent_grid <- sort(unique(reg_extent$Extent))
 reg_extent[, extent_level := match(Extent, extent_grid)]
 stopifnot(extent_grid[1] == 0, tail(extent_grid, 1) == 1)
@@ -640,12 +864,14 @@ extent_grid_profile <- data.table(Extent = extent_grid,
   Dispersion_vs_zero = extent_grid_results[[2]]$delta)
 fwrite(extent_grid_profile, file.path(params$table_dir, "visibility_extent_grid_profile.csv"))
 if (isTRUE(getOption("knitr.in.progress"))) {
-  print(kable(extent_grid_table, align = c("l", "r", "r"),
-              caption = "Extent robustness without a quadratic restriction"))
+  tab_html <- kable(extent_grid_table, format = "html", align = c("l", "r", "r"),
+                    caption = "Extent robustness without a quadratic restriction")
+  cat(knitr::raw_html(tab_html))  # Preserve numbered headers and literal dashes.
+  cat("\n\n<p><em>Note.</em> ", htmltools::htmlEscape(extent_grid_note), "</p>\n\n", sep = "")
 } else {
   print(extent_grid_table, row.names = FALSE, right = TRUE)
+  cat("\nNote: ", extent_grid_note, "\n", sep = "")
 }
-cat("\nNote: ", extent_grid_note, "\n", sep = "")
 ```
 
 ## LaTeX code for the extent-grid robustness check
