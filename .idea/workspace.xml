@@ -5,10 +5,15 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Crowd.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Evaluator_Visibility_Extent_Networked_Screening.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Landscape.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Solver.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Visibility_unique_knowledge_sets.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/slurm" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Hard_selection_networked/Evaluator_Visibility_Random_vs_Hard_Selection.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Hard_selection_networked/Evaluator_Visibility_Random_vs_Hard_Selection.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Hard_selection_plus_prioritization_networked/Evaluator_Visibility_Random_vs_Hard_Selection.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Hard_selection_plus_prioritization_networked/Evaluator_Visibility_Random_vs_Hard_Selection.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Maturity_networked/Visibility_maturity.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Maturity_networked/Visibility_maturity.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Soft_selection_networked/Evaluator_Visibility_Random_vs_Soft_Selection.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Soft_selection_networked/Evaluator_Visibility_Random_vs_Soft_Selection.ipynb" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -54,23 +59,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0000000000007185" />
-      <entry key="S5" value="1.0000138860904553" />
-      <entry key="S10" value="1.0037264044943264" />
-      <entry key="S30" value="1.15503513777546" />
-      <entry key="S60" value="1.3942467176434914" />
-      <entry key="M2" value="1.6776799583486675" />
-      <entry key="M5" value="2.6891412776679906" />
-      <entry key="M10" value="4.4754728466168405" />
-      <entry key="M15" value="5.82523551790086" />
-      <entry key="M30" value="8.075414699495209" />
-      <entry key="H1" value="9.865005612168584" />
-      <entry key="H2" value="13.082280204218293" />
-      <entry key="H4" value="28.214426498493527" />
-      <entry key="D1" value="177.33485715020424" />
-      <entry key="W1" value="320.9836390842908" />
+      <entry key="MS100" value="1.0000000000001228" />
+      <entry key="MS500" value="1.0026167733125948" />
+      <entry key="S2" value="1.2364352959632947" />
+      <entry key="S5" value="1.7891602369568576" />
+      <entry key="S10" value="2.542107599921139" />
+      <entry key="S30" value="3.903380001818174" />
+      <entry key="S60" value="4.641852982304167" />
+      <entry key="M2" value="5.244326969296377" />
+      <entry key="M5" value="6.457070757343192" />
+      <entry key="M10" value="8.310970583862915" />
+      <entry key="M15" value="9.691301111681119" />
+      <entry key="M30" value="11.988229995907389" />
+      <entry key="H1" value="13.813375233542342" />
+      <entry key="H2" value="17.049287721241377" />
+      <entry key="H4" value="32.18109833968921" />
+      <entry key="D1" value="181.3016566242022" />
+      <entry key="W1" value="324.97509133345784" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -79,36 +84,36 @@
       <entry key="S5" value="0.0" />
       <entry key="S10" value="0.0" />
       <entry key="S30" value="0.0" />
-      <entry key="S60" value="1.036996543541135E-215" />
-      <entry key="M2" value="4.553463905527207E-108" />
-      <entry key="M5" value="1.753637936387241E-43" />
-      <entry key="M10" value="5.922192130721373E-22" />
-      <entry key="M15" value="8.885143467472953E-15" />
-      <entry key="M30" value="1.3330515544009698E-7" />
-      <entry key="H1" value="5.16343136746527E-4" />
-      <entry key="H2" value="0.03213826273036827" />
-      <entry key="H4" value="0.2552008451799433" />
-      <entry key="D1" value="2.124805212588629" />
-      <entry key="W1" value="5.601339224636754" />
+      <entry key="S60" value="7.940276136176348E-216" />
+      <entry key="M2" value="3.984474455805652E-108" />
+      <entry key="M5" value="1.662461480493584E-43" />
+      <entry key="M10" value="5.766181688546449E-22" />
+      <entry key="M15" value="8.728407179376633E-15" />
+      <entry key="M30" value="1.3212415482060017E-7" />
+      <entry key="H1" value="5.140508090643319E-4" />
+      <entry key="H2" value="0.03206684377178369" />
+      <entry key="H4" value="0.2549171286058455" />
+      <entry key="D1" value="2.1244113255070793" />
+      <entry key="W1" value="5.601190876889739" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9526379980439373" />
-      <entry key="MS500" value="0.9903428719330246" />
-      <entry key="S2" value="0.9975769252651712" />
-      <entry key="S5" value="0.9990439372607486" />
-      <entry key="S10" value="1.0032395115357169" />
-      <entry key="S30" value="1.1548483439885746" />
-      <entry key="S60" value="1.3941337463540786" />
-      <entry key="M2" value="1.6776006735880393" />
-      <entry key="M5" value="2.6890250085032665" />
-      <entry key="M10" value="4.475345742397951" />
-      <entry key="M15" value="5.825122107659944" />
-      <entry key="M30" value="8.075337728218301" />
-      <entry key="H1" value="9.865474908282309" />
-      <entry key="H2" value="13.114376074691842" />
-      <entry key="H4" value="28.469567344730233" />
-      <entry key="D1" value="179.45960097964615" />
-      <entry key="W1" value="326.5849584690309" />
+      <entry key="MS100" value="0.9460576467257144" />
+      <entry key="MS500" value="0.9915696143082838" />
+      <entry key="S2" value="1.2332487682697333" />
+      <entry key="S5" value="1.7872349828970355" />
+      <entry key="S10" value="2.540375922241705" />
+      <entry key="S30" value="3.902242330306125" />
+      <entry key="S60" value="4.641143869097809" />
+      <entry key="M2" value="5.243913543925013" />
+      <entry key="M5" value="6.4568142185367625" />
+      <entry key="M10" value="8.310772145894695" />
+      <entry key="M15" value="9.691139569335343" />
+      <entry key="M30" value="11.988128466418944" />
+      <entry key="H1" value="13.813829782407419" />
+      <entry key="H2" value="17.081305924102175" />
+      <entry key="H4" value="32.435952361879124" />
+      <entry key="D1" value="183.4260060485305" />
+      <entry key="W1" value="330.5762622953369" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -122,40 +127,40 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Python tests.Python tests for snake_game.tests.test_game_logic.GameLogicTests.test_collision_ends_game.executor&quot;: &quot;Run&quot;,
-    &quot;Python.2-dimentional_lanscape.executor&quot;: &quot;Run&quot;,
-    &quot;Python.Landscape.executor&quot;: &quot;Run&quot;,
-    &quot;Python.visibility_distribution_illustration.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;WebServerToolWindowFactoryState&quot;: &quot;false&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Network_design&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;python.lsp.tool.dont.ask.Basedpyright&quot;: &quot;true&quot;,
-    &quot;python.lsp.tool.dont.ask.basedpyright&quot;: &quot;true&quot;,
-    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;com.intellij.mcpserver.settings.filter&quot;,
-    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Python tests.Python tests for snake_game.tests.test_game_logic.GameLogicTests.test_collision_ends_game.executor": "Run",
+    "Python.2-dimentional_lanscape.executor": "Run",
+    "Python.Landscape.executor": "Run",
+    "Python.visibility_distribution_illustration.executor": "Run",
+    "RunOnceActivity.OpenProjectViewOnStart": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "WebServerToolWindowFactoryState": "false",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "master",
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Network_design/Boundary_heterogeneity",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.lsp.tool.dont.ask.Basedpyright": "true",
+    "python.lsp.tool.dont.ask.basedpyright": "true",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "settings.editor.selected.configurable": "com.intellij.mcpserver.settings.filter",
+    "to.speed.mode.migration.done": "true",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design/Hard_selection_networked" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked" />
       <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design/Onset_networked" />
-      <recent name="$PROJECT_DIR$/ISR_Visibility/Exemplar_design/Full_range_regression" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/ISR_Visibility" />
@@ -694,7 +699,7 @@
       <workItem from="1797073154941" duration="13000" />
       <workItem from="1797073222094" duration="2550000" />
       <workItem from="1797149949915" duration="6341000" />
-      <workItem from="1797237364479" duration="2355000" />
+      <workItem from="1797237364479" duration="7766000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1039,7 +1044,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="740" />
+    <option name="localTasksCounter" value="741" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
