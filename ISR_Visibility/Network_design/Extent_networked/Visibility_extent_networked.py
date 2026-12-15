@@ -121,6 +121,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
             ]
 
             breakthrough_fitness = max(fitness_list)
+            average_final_fitness = float(np.mean(fitness_list))
             breakthrough_rank = min(fitness_rank_list)  # smaller rank means better solution; rank 1 is global best
             global_peak_discovery = breakthrough_rank == 1  # At least one final submission is globally optimal.
 
@@ -150,6 +151,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
                 adopted_solution_fitness_across_time,
                 generative_potential,
                 global_peak_discovery,
+                average_final_fitness,
             ])
 
         # One landscape repetition returns solver_reset_num sets of outcomes.
@@ -199,6 +201,7 @@ if __name__ == '__main__':
     for visibility_extent in visibility_extent_list:
         # DVs
         breakthrough_fitness_across_K = []
+        average_final_fitness_across_K = []
         breakthrough_rank_across_K = []
         global_peak_probability_across_K = []
         global_peak_discovery_across_K = []
@@ -322,6 +325,7 @@ if __name__ == '__main__':
                 ).tolist()
 
             breakthrough_fitness_across_K.append(mean_outcomes[0])
+            average_final_fitness_across_K.append(float(np.mean([item[8] for item in returns])))
             breakthrough_rank_across_K.append(mean_outcomes[1])
             unique_solution_count_across_K.append(mean_outcomes[2])
             pairwise_diversity_across_K.append(mean_outcomes[3])
@@ -335,6 +339,10 @@ if __name__ == '__main__':
         with open("visibility_extent_{0}_interval_{1}_breakthrough_fitness_across_K_size_{2}_networked".format(
                 visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
             pickle.dump(breakthrough_fitness_across_K, out_file)
+
+        with open("visibility_extent_{0}_interval_{1}_average_final_fitness_across_K_size_{2}_networked".format(
+                visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
+            pickle.dump(average_final_fitness_across_K, out_file)
 
         with open("visibility_extent_{0}_interval_{1}_breakthrough_rank_across_K_size_{2}_networked".format(
                 visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
