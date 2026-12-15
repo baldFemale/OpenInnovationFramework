@@ -6,12 +6,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Evaluator_Visibility_Unique_Knowledge_Sets.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/knowledge_set_results.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Evaluator_Visibility_Extent_Networked_Screening.ipynb" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Visibility_extent_networked.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Extent_networked/Visibility_extent_networked.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Soft_selection_networked/Visibility_soft_selection.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Soft_selection_networked/Visibility_soft_selection.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/knowledge_set_results.py" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/knowledge_set_results.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -57,23 +53,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000097917626645" />
-      <entry key="MS500" value="1.1039135911844742" />
-      <entry key="S2" value="2.2542444989515875" />
-      <entry key="S5" value="4.082364929022733" />
-      <entry key="S10" value="6.527683888413751" />
-      <entry key="S30" value="22.70215515452935" />
-      <entry key="S60" value="44.03026136988465" />
-      <entry key="M2" value="66.18370894462323" />
-      <entry key="M5" value="97.28625627285409" />
-      <entry key="M10" value="137.78850065443945" />
-      <entry key="M15" value="168.23444443313153" />
-      <entry key="M30" value="220.0081977976144" />
-      <entry key="H1" value="261.2194791157972" />
-      <entry key="H2" value="290.1085803274683" />
-      <entry key="H4" value="317.98934893181433" />
-      <entry key="D1" value="478.6327857448051" />
-      <entry key="W1" value="630.4804193087122" />
+      <entry key="MS100" value="1.7737833562706138" />
+      <entry key="MS500" value="2.0112141514740687" />
+      <entry key="S2" value="2.4846660871248933" />
+      <entry key="S5" value="2.7511678418465735" />
+      <entry key="S10" value="2.867084545494497" />
+      <entry key="S30" value="2.953656222149955" />
+      <entry key="S60" value="2.9765633047638045" />
+      <entry key="M2" value="2.988214678305847" />
+      <entry key="M5" value="2.9952697056939064" />
+      <entry key="M10" value="2.9988869812386563" />
+      <entry key="M15" value="3.0717873073874253" />
+      <entry key="M30" value="7.593625342678014" />
+      <entry key="H1" value="40.74823969764466" />
+      <entry key="H2" value="113.28276363020356" />
+      <entry key="H4" value="199.0587715526127" />
+      <entry key="D1" value="444.5684966838949" />
+      <entry key="W1" value="626.2624762204695" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -82,36 +78,36 @@
       <entry key="S5" value="0.0" />
       <entry key="S10" value="0.0" />
       <entry key="S30" value="0.0" />
-      <entry key="S60" value="1.0137082543451717E-244" />
-      <entry key="M2" value="1.4236713171938645E-122" />
-      <entry key="M5" value="2.766731831965427E-49" />
-      <entry key="M10" value="7.438683148507047E-25" />
-      <entry key="M15" value="1.034364220755494E-16" />
-      <entry key="M30" value="1.4383065827193386E-8" />
-      <entry key="H1" value="1.6960578838203964E-4" />
-      <entry key="H2" value="0.018419317218956805" />
-      <entry key="H4" value="0.19320024537873637" />
-      <entry key="D1" value="2.028492395719967" />
-      <entry key="W1" value="5.564343244084025" />
+      <entry key="S60" value="3.977904597931571E-295" />
+      <entry key="M2" value="8.918266080015516E-148" />
+      <entry key="M5" value="2.2946441368492796E-59" />
+      <entry key="M10" value="6.774390047799158E-30" />
+      <entry key="M15" value="4.510827800288884E-20" />
+      <entry key="M30" value="3.003605199415952E-10" />
+      <entry key="H1" value="2.4509607679598192E-5" />
+      <entry key="H2" value="0.007001988162943129" />
+      <entry key="H4" value="0.11911915283329451" />
+      <entry key="D1" value="1.871410395993281" />
+      <entry key="W1" value="5.500640869603692" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9592735775445452" />
-      <entry key="MS500" value="1.0949103018554665" />
-      <entry key="S2" value="2.2498782551259064" />
-      <entry key="S5" value="4.079215836447662" />
-      <entry key="S10" value="6.525137436968396" />
-      <entry key="S30" value="22.699136397863303" />
-      <entry key="S60" value="44.027319437371226" />
-      <entry key="M2" value="66.18149362727219" />
-      <entry key="M5" value="97.28495314659901" />
-      <entry key="M10" value="137.787572235127" />
-      <entry key="M15" value="168.23368244035515" />
-      <entry key="M30" value="220.00768433327042" />
-      <entry key="H1" value="261.2193285154743" />
-      <entry key="H2" value="290.12680486237844" />
-      <entry key="H4" value="318.18241302869893" />
-      <entry key="D1" value="480.6612035526285" />
-      <entry key="W1" value="636.0447405372915" />
+      <entry key="MS100" value="1.137765530201681" />
+      <entry key="MS500" value="1.7869121907441556" />
+      <entry key="S2" value="2.415994075131177" />
+      <entry key="S5" value="2.7217057018789363" />
+      <entry key="S10" value="2.851944979806277" />
+      <entry key="S30" value="2.9485102198945725" />
+      <entry key="S60" value="2.9739772770945048" />
+      <entry key="M2" value="2.986918361568373" />
+      <entry key="M5" value="2.994750380297347" />
+      <entry key="M10" value="2.998627176464553" />
+      <entry key="M15" value="3.071613747807956" />
+      <entry key="M30" value="7.5935279915260425" />
+      <entry key="H1" value="40.74817461652567" />
+      <entry key="H2" value="113.28966991317195" />
+      <entry key="H4" value="199.17779593181356" />
+      <entry key="D1" value="446.4398364628504" />
+      <entry key="W1" value="631.7630950687419" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -700,7 +696,7 @@
       <workItem from="1797237364479" duration="7859000" />
       <workItem from="1797317237218" duration="497000" />
       <workItem from="1797317880318" duration="839000" />
-      <workItem from="1797318761096" duration="5921000" />
+      <workItem from="1797318761096" duration="6691000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1045,7 +1041,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="744" />
+    <option name="localTasksCounter" value="745" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">

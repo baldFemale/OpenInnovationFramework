@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 
-DEFAULT_FOLDER = Path('/Volumes/T7/data/gst-1010-26/ISR_Visibility_6/Boundary_heterogeneity')
+DEFAULT_FOLDER = Path('/Volumes/T7/data/gst-1010-26/ISR_Visibility_6/Boundary_heterogeneity_2')
 K_VALUES = range(9, 18)
 EXTENTS = (0.0, 1.0)  # Searching apart, then moderately delayed full visibility.
 LANDSCAPES, RESETS = 300, 5
