@@ -17,9 +17,11 @@ import pickle
 
 
 def assign_unique_knowledge_sets(crowd, knowledge_breadth, M):
-    """Assign M distinct, equally represented knowledge sets to a fresh crowd."""
-    if not 1 <= M <= comb(crowd.N, knowledge_breadth) or crowd.agent_num % M:
-        raise ValueError("M must divide the crowd size and be feasible for the knowledge breadth.")
+    """Assign exactly M distinct knowledge sets, with group sizes differing by at most one."""
+    max_sets = min(crowd.agent_num, comb(crowd.N, knowledge_breadth))
+    if isinstance(M, bool) or not isinstance(M, (int, np.integer)) or not 1 <= M <= max_sets:
+        raise ValueError(f"M must be an integer between 1 and {max_sets}.")
+    M = int(M)
 
     # Sorting makes different permutations of the same domains a single set.
     knowledge_sets = set()
@@ -27,7 +29,13 @@ def assign_unique_knowledge_sets(crowd, knowledge_breadth, M):
         domains = np.random.choice(crowd.N, knowledge_breadth, replace=False)
         knowledge_sets.add(tuple(sorted(domains.tolist())))
 
-    assignments = sorted(knowledge_sets) * (crowd.agent_num // M)
+    ordered_sets = sorted(knowledge_sets)
+    group_size, remainder = divmod(crowd.agent_num, M)
+    assignments = ordered_sets * group_size
+    if remainder:
+        # Choose distinct sets for one extra solver each, leaving divisible cases unchanged.
+        extra_indices = np.random.choice(M, size=remainder, replace=False)
+        assignments.extend(ordered_sets[i] for i in extra_indices)
     np.random.shuffle(assignments)
     for agent, domains in zip(crowd.agents, assignments):
         agent.knowledge_domain = list(domains)
@@ -81,7 +89,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
     """
     Vary the number of unique knowledge sets (M) in a single crowd.
 
-    Each reset draws M equally represented sets, fixed throughout search.
+    Each reset assigns M sets as evenly as possible, then holds them fixed throughout search.
     Compare searching apart (extent 0) with full visibility (extent 1).
     The first exchange follows local search in period visibility_start +
     visibility_interval, with subsequent exchanges every visibility_interval.
@@ -220,7 +228,7 @@ if __name__ == '__main__':
     knowledge_breadth = 9
 
     agent_num = 100
-    M_list = [1, 5, 10, 20, 25, 50, 75, 100]  # Exactly agent_num / M solvers per set.
+    M_list = [1, 5, 10, 20, 25, 50, 75, 100]  # Number of distinct knowledge sets in the crowd.
 
     # Searching apart versus full visibility with random ordering and delayed onset.
     visibility_extent_list = [0.0, 1.0]
