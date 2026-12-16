@@ -6,10 +6,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_boundedness/Visibility_knowledge_breadth_1.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_boundedness/Visibility_knowledge_breadth_2.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_boundedness/slurm_1" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Evaluator_Visibility_Unique_Knowledge_Sets.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_heterogeneity/Evaluator_Visibility_Unique_Knowledge_Sets.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ISR_Visibility/Network_design/Soft_selection_networked/Evaluator_Visibility_Random_vs_Soft_Selection.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Soft_selection_networked/Evaluator_Visibility_Random_vs_Soft_Selection.ipynb" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -55,23 +54,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.068265678201942" />
-      <entry key="MS500" value="2.1234865748354483" />
-      <entry key="S2" value="4.215760137750065" />
-      <entry key="S5" value="7.633068666820136" />
-      <entry key="S10" value="13.486871095594903" />
-      <entry key="S30" value="34.6981369501313" />
-      <entry key="S60" value="55.4267678867231" />
-      <entry key="M2" value="80.90298782113244" />
-      <entry key="M5" value="118.25884831508179" />
-      <entry key="M10" value="147.81760745846537" />
-      <entry key="M15" value="166.3646600512683" />
-      <entry key="M30" value="198.64278980761262" />
-      <entry key="H1" value="241.6666100193319" />
-      <entry key="H2" value="317.5875498519199" />
-      <entry key="H4" value="413.6891469372985" />
-      <entry key="D1" value="685.0604924740857" />
-      <entry key="W1" value="877.6117508741801" />
+      <entry key="MS100" value="1.0000681937953466" />
+      <entry key="MS500" value="1.1520337460265082" />
+      <entry key="S2" value="2.5481566515380374" />
+      <entry key="S5" value="6.360624249202238" />
+      <entry key="S10" value="10.910720225593046" />
+      <entry key="S30" value="17.231982070158445" />
+      <entry key="S60" value="22.156363524745736" />
+      <entry key="M2" value="36.32993282322211" />
+      <entry key="M5" value="87.67532276947584" />
+      <entry key="M10" value="163.69280816210025" />
+      <entry key="M15" value="219.44024420662743" />
+      <entry key="M30" value="316.7432442520456" />
+      <entry key="H1" value="409.26550431500016" />
+      <entry key="H2" value="515.6325556802923" />
+      <entry key="H4" value="631.9924442902943" />
+      <entry key="D1" value="929.0340703622189" />
+      <entry key="W1" value="1129.0012812142654" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -80,36 +79,36 @@
       <entry key="S5" value="0.0" />
       <entry key="S10" value="0.0" />
       <entry key="S30" value="0.0" />
-      <entry key="S60" value="5.093661033594E-312" />
-      <entry key="M2" value="3.191304644699313E-156" />
-      <entry key="M5" value="9.598215098579107E-63" />
-      <entry key="M10" value="1.3855039429781E-31" />
-      <entry key="M15" value="3.373504497593352E-21" />
-      <entry key="M30" value="8.214012700586329E-11" />
-      <entry key="H1" value="1.2817184057847708E-5" />
-      <entry key="H2" value="0.0050634847099122245" />
-      <entry key="H4" value="0.10129678491822842" />
-      <entry key="D1" value="1.8215372152939402" />
-      <entry key="W1" value="5.4794558966749465" />
+      <entry key="S60" value="3.45816E-319" />
+      <entry key="M2" value="8.31524467732674E-160" />
+      <entry key="M5" value="3.536333261032834E-64" />
+      <entry key="M10" value="2.65943340617163E-32" />
+      <entry key="M15" value="1.1225409579296906E-21" />
+      <entry key="M30" value="4.738226542988356E-11" />
+      <entry key="H1" value="9.734706150719359E-6" />
+      <entry key="H2" value="0.004412803771739211" />
+      <entry key="H4" value="0.09456451898713056" />
+      <entry key="D1" value="1.8007778551722085" />
+      <entry key="W1" value="5.470490977676082" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.0194559529879144" />
-      <entry key="MS500" value="2.1078877925593256" />
-      <entry key="S2" value="4.208162598951143" />
-      <entry key="S5" value="7.627425840935197" />
-      <entry key="S10" value="13.481794299388154" />
-      <entry key="S30" value="34.69373046815894" />
-      <entry key="S60" value="55.4232296429205" />
-      <entry key="M2" value="80.90038646502748" />
-      <entry key="M5" value="118.25731151395355" />
-      <entry key="M10" value="147.8166202168248" />
-      <entry key="M15" value="166.36388923826138" />
-      <entry key="M30" value="198.64228645669212" />
-      <entry key="H1" value="241.66629533346608" />
-      <entry key="H2" value="317.5923895000864" />
-      <entry key="H4" value="413.79028162897555" />
-      <entry key="D1" value="686.8819467294009" />
-      <entry key="W1" value="883.0911827856457" />
+      <entry key="MS100" value="0.9660021997891761" />
+      <entry key="MS500" value="1.1440725774156824" />
+      <entry key="S2" value="2.543692571481603" />
+      <entry key="S5" value="6.356086491356435" />
+      <entry key="S10" value="10.906774248926629" />
+      <entry key="S30" value="17.229878584232583" />
+      <entry key="S60" value="22.155000601733207" />
+      <entry key="M2" value="36.32879822599416" />
+      <entry key="M5" value="87.6742081654277" />
+      <entry key="M10" value="163.6917549538201" />
+      <entry key="M15" value="219.4392884182217" />
+      <entry key="M30" value="316.74252247798296" />
+      <entry key="H1" value="409.26502429255993" />
+      <entry key="H2" value="515.6366458459709" />
+      <entry key="H4" value="632.0867918417672" />
+      <entry key="D1" value="930.8347549938104" />
+      <entry key="W1" value="1134.4717466379961" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -123,33 +122,33 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Python tests.Python tests for snake_game.tests.test_game_logic.GameLogicTests.test_collision_ends_game.executor": "Run",
-    "Python.2-dimentional_lanscape.executor": "Run",
-    "Python.Landscape.executor": "Run",
-    "Python.visibility_distribution_illustration.executor": "Run",
-    "RunOnceActivity.OpenProjectViewOnStart": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "WebServerToolWindowFactoryState": "false",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "master",
-    "junie.onboarding.icon.badge.shown": "true",
-    "last_opened_file_path": "/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Network_design/Boundary_boundedness",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "python.lsp.tool.dont.ask.Basedpyright": "true",
-    "python.lsp.tool.dont.ask.basedpyright": "true",
-    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
-    "settings.editor.selected.configurable": "com.intellij.mcpserver.settings.filter",
-    "to.speed.mode.migration.done": "true",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Python tests.Python tests for snake_game.tests.test_game_logic.GameLogicTests.test_collision_ends_game.executor&quot;: &quot;Run&quot;,
+    &quot;Python.2-dimentional_lanscape.executor&quot;: &quot;Run&quot;,
+    &quot;Python.Landscape.executor&quot;: &quot;Run&quot;,
+    &quot;Python.visibility_distribution_illustration.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;WebServerToolWindowFactoryState&quot;: &quot;false&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/Users/junyi/Documents/GitHub/OpenInnovationFramework/ISR_Visibility/Network_design/Boundary_boundedness&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;python.lsp.tool.dont.ask.Basedpyright&quot;: &quot;true&quot;,
+    &quot;python.lsp.tool.dont.ask.basedpyright&quot;: &quot;true&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;com.intellij.mcpserver.settings.filter&quot;,
+    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_boundedness" />
@@ -699,7 +698,8 @@
       <workItem from="1797317237218" duration="497000" />
       <workItem from="1797317880318" duration="839000" />
       <workItem from="1797318761096" duration="8060000" />
-      <workItem from="1797398863527" duration="3706000" />
+      <workItem from="1797398863527" duration="6129000" />
+      <workItem from="1797416209295" duration="406000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1044,7 +1044,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="750" />
+    <option name="localTasksCounter" value="751" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
