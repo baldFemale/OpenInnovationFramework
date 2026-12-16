@@ -14,7 +14,6 @@ from multiprocessing import Semaphore
 from itertools import product
 from math import comb
 import pickle
-import csv
 
 
 def assign_unique_knowledge_sets(crowd, knowledge_breadth):
@@ -83,7 +82,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
          loop=None, return_dict=None, sema=None,
          generative_horizon=30, generative_replications=30,
          generative_sample_size=5, generative_seed=20261119,
-         visibility_start=100, experiment_seed=20261120):
+         visibility_start=100):
     """
     Vary the number of problem dimensions known by each solver (B).
 
@@ -117,16 +116,12 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
         if solver_reset_num < 1:
             raise ValueError("solver_reset_num must be a positive integer.")
 
-        # Match landscapes across knowledge breadths and visibility conditions.
-        landscape_seed = [experiment_seed, N, K, loop if loop is not None else 0]
-        np.random.seed(np.random.SeedSequence(landscape_seed).generate_state(1)[0])
+        # Give each worker a fresh random stream for the landscape, crowds, and local search.
+        np.random.seed(None)
         landscape = Landscape(N=N, K=K)
         solver_reset_returns = []
 
         for solver_reset in range(solver_reset_num):
-            # Match initial solutions and knowledge assignments across the two conditions.
-            seed_parts = landscape_seed + [solver_reset]
-            np.random.seed(np.random.SeedSequence(seed_parts + [2]).generate_state(1)[0])
             # Separate RNG: generative measurement cannot change search trajectories.
             generative_rng = np.random.default_rng(
                 [generative_seed, K, loop if loop is not None else 0, solver_reset]
@@ -138,9 +133,7 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
             knowledge_overlap = assign_unique_knowledge_sets(crowd, knowledge_breadth)
             crowd.set_visibility_status(visibility_extent=visibility_extent)
 
-            # Keep local search draws paired even when only one crowd exchanges solutions.
-            np.random.seed(seed_parts + [1])
-            exposure_rng = np.random.default_rng(seed_parts + [3])
+            exposure_rng = np.random.default_rng()
 
             # Search-process trajectory: cumulative mean true fitness of adopted solutions.
             adopted_solution_fitness_across_time = []
@@ -203,91 +196,6 @@ def func(N=None, K=None, agent_num=None, knowledge_breadth=None, search_iteratio
         sema.release()
 
 
-def plot_gains(N, knowledge_breadth_list, visibility_start, visibility_interval, agent_num):
-    """Read the saved outcomes so the figures can be redrawn without repeating the search."""
-    import matplotlib.pyplot as plt
-    from matplotlib.ticker import FixedLocator, FuncFormatter
-
-    rank_gain_list = []
-    peak_gain_list = []
-    summary = []
-    for knowledge_breadth in knowledge_breadth_list:
-        prefix = f"knowledge_breadth_{knowledge_breadth}_start_{visibility_start}_"
-        rank = {}
-        peak = {}
-        for visibility_extent in [0.0, 1.0]:
-            filename = prefix + f"visibility_extent_{visibility_extent}_interval_{visibility_interval}_"
-            with open(filename + f"breakthrough_rank_by_run_across_K_size_{agent_num}_networked", 'rb') as in_file:
-                rank[visibility_extent] = np.asarray(pickle.load(in_file), dtype=float)
-            with open(filename + f"global_peak_hits_by_run_across_K_size_{agent_num}_networked", 'rb') as in_file:
-                peak[visibility_extent] = np.asarray(pickle.load(in_file), dtype=float)
-
-        # Arrays are indexed by K, landscape, and solver reset. Pair runs before averaging.
-        # Lower ranks and higher peak probabilities favor visibility.
-        rank_gain = (rank[0.0] - rank[1.0]).mean(axis=2)
-        peak_gain = (peak[1.0] - peak[0.0]).mean(axis=2)
-        rank_gain_list.append(rank_gain)
-        peak_gain_list.append(peak_gain)
-        M = min(agent_num, comb(N, knowledge_breadth))
-        summary.append([knowledge_breadth, M, rank[0.0].mean(), rank[1.0].mean(), rank_gain.mean(),
-                        peak[0.0].mean(), peak[1.0].mean(), peak_gain.mean()])
-
-    with open("Visibility_gains_across_knowledge_breadth.csv", 'w', newline='') as out_file:
-        writer = csv.writer(out_file)
-        writer.writerow(["knowledge_breadth", "M", "rank_apart", "rank_visibility", "rank_gain",
-                         "peak_probability_apart", "peak_probability_visibility", "peak_probability_gain"])
-        writer.writerows(summary)
-
-    # Keep probabilities in the data files and show their difference in percentage points.
-    for gains, ylabel, filename in [
-        (np.asarray(rank_gain_list), "Gain in best solution rank (positions)", "Best_rank_gain"),
-        (100 * np.asarray(peak_gain_list), "Gain in peak probability (percentage points)", "Global_peak_gain")
-    ]:
-        # Give each K equal weight. The five resets share one landscape.
-        mean_gain = gains.mean(axis=(1, 2))
-        fig, ax = plt.subplots(figsize=(7.2, 5.0))
-        for spine in ax.spines.values():
-            spine.set_linewidth(1.5)
-        ax.set_axisbelow(True)
-        ax.grid(alpha=0.35)
-        ax.tick_params(axis='both', labelsize=11)
-        ax.set_xticks(knowledge_breadth_list)
-        ax.set_xlabel("Knowledge breadth (number of dimensions)", fontweight='bold', fontsize=12)
-        ax.set_ylabel(ylabel, fontweight='bold', fontsize=12)
-        # Keep the large rank loss at B = 1 and the small gains near full knowledge visible.
-        note = "Positive values favor visibility."
-        if filename == "Best_rank_gain" and np.max(np.abs(mean_gain)) > 100:
-            ax.set_yscale('symlog', linthresh=5, linscale=1)
-            ticks = [5, 10, 30, 100, 300, 1000, 3000, 10000, 30000, 100000, 300000]
-            ax.yaxis.set_major_locator(FixedLocator([-t for t in reversed(ticks)] + [0] + ticks))
-            ax.minorticks_off()
-            note += " The rank scale is linear within ±5 positions and logarithmic beyond."
-        ax.yaxis.set_major_formatter(FuncFormatter(
-            lambda y, _: '0' if y == 0 else f'{y:+,g}'.replace('-', '−')))
-        ax.axhline(0, color='gray', linestyle='--', linewidth=1.5, zorder=1)
-        ax.plot(knowledge_breadth_list, mean_gain, color='black', linewidth=2.5, marker='o',
-                markersize=7, markerfacecolor='white', markeredgewidth=1.5, zorder=3)
-
-        # Pointwise 95% Monte Carlo intervals across independent landscapes within each K.
-        if gains.shape[2] > 1:
-            variance_by_K = gains.var(axis=2, ddof=1) / gains.shape[2]
-            standard_error = np.sqrt(variance_by_K.sum(axis=1)) / gains.shape[1]
-            ax.errorbar(knowledge_breadth_list, mean_gain, yerr=1.96 * standard_error,
-                        fmt='none', ecolor='black', capsize=4, lw=1.2, capthick=1.2, zorder=2)
-            note += "\nBars show pointwise 95% Monte Carlo intervals."
-        # Label the two endpoints where the sign of a small gain can be hard to see.
-        for index, offset, align in [(0, (10, -9), 'left'), (-1, (-10, -9), 'right')]:
-            value = mean_gain[index]
-            label = f'{value:+,.2f}' if filename == "Best_rank_gain" else f'{value:+.3f}'
-            ax.annotate(label.replace('-', '−'), (knowledge_breadth_list[index], value),
-                        xytext=offset, textcoords='offset points', ha=align, va='top', fontsize=10)
-        ax.margins(x=0.05, y=0.08)
-        fig.tight_layout()
-        fig.text(0.5, -0.01, note, fontsize=9, color='0.25', ha='center', va='top')
-        fig.savefig(filename + "_across_knowledge_breadth.png", dpi=300, bbox_inches='tight', transparent=True)
-        plt.close(fig)
-
-
 if __name__ == '__main__':
     import datetime
     now = datetime.datetime.now()
@@ -316,7 +224,6 @@ if __name__ == '__main__':
     visibility_extent_list = [0.0, 1.0]
     visibility_start = 100  # First exchange after local search in period 110.
     visibility_interval = 10
-    experiment_seed = 20261120  # Matched landscapes and crowds across visibility conditions.
 
     # Limit simultaneous workers because high-K landscapes may be memory-heavy.
     # Increase this only if the compute node has sufficient available memory.
@@ -372,8 +279,7 @@ if __name__ == '__main__':
                                                generative_replications=generative_replications,
                                                generative_sample_size=generative_sample_size,
                                                generative_seed=generative_seed,
-                                               visibility_start=visibility_start,
-                                               experiment_seed=experiment_seed))
+                                               visibility_start=visibility_start))
                     p.start()
                     jobs.append((loop, p))
 
@@ -416,15 +322,16 @@ if __name__ == '__main__':
                     landscape_iteration * solver_reset_num, len(returns)))
 
             run_outcomes = np.asarray([item[:5] for item in returns], dtype=float)
-            # Keep the same landscape and reset order as the peak indicators for paired comparisons.
-            breakthrough_rank_by_run_across_K.append(
-                run_outcomes[:, 1].astype(int).reshape(landscape_iteration, solver_reset_num)
-            )
             adopted_solution_fitness_trajectories = np.asarray([item[5] for item in returns], dtype=float)
             generative_potential_by_run = np.asarray([item[6] for item in returns], dtype=float)
 
+            # Preserve the landscape/reset grouping for both rank and peak discovery.
+            breakthrough_rank_by_run = run_outcomes[:, 1].astype(int).reshape(
+                landscape_iteration, solver_reset_num
+            )
+            breakthrough_rank_by_run_across_K.append(breakthrough_rank_by_run)
+
             # One hit per crowd if any solver holds rank 1 at the end of search.
-            # Preserve the landscape/reset grouping before averaging over runs.
             global_peak_discovery_by_run = np.asarray([item[7] for item in returns], dtype=bool).reshape(
                 landscape_iteration, solver_reset_num
             )
@@ -514,8 +421,6 @@ if __name__ == '__main__':
         with open(prefix + "visibility_extent_{0}_interval_{1}_generative_potential_across_K_size_{2}_networked".format(
                 visibility_extent, visibility_interval, agent_num), 'wb') as out_file:
             pickle.dump(generative_potential_across_K, out_file)
-
-    plot_gains(N, knowledge_breadth_list, visibility_start, visibility_interval, agent_num)
 
     t1 = time.time()
     now = datetime.datetime.now()
