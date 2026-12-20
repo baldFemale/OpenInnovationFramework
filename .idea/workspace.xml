@@ -20,14 +20,14 @@
     ]
   }
 }</component>
-  <component name="AirSandboxBuildReloadHold"><![CDATA[{}]]></component>
+  <component name="AirSandboxBuildReloadHold">{}</component>
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
     <list default="true" id="4fb406d9-bb38-413e-84bd-f568027309a1" name="变更" comment="1st revision: crowd separation&#10;2nd revision: partial visibility -&gt; full visibility&#10;3rd revision: improve solver knowledge (pending)&#10;4th revision: fix visible solvers across time; add pairwise diversity; default visibility interval;&#10;5th revision: add a performance-based visibility&#10;6th revision: add a High-Medium-Low knowledge Experiment (Medium changed to G18-S16)&#10;7th revision: use conventional NK for the visibility design paper; save the generalist-specialist for follow-up paper&#10;8th revision: refine the selection rule; align onset and selection with the extent=1.0 point&#10;add more robustness">
+      <change afterPath="$PROJECT_DIR$/ISR_Visibility/Network_design/Boundary_boundedness/Compare_Visibility_Gains_CPP_Python.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ISR_Visibility/illustrations/visibility_landscape_illustration_longer_search_grayscale.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/ISR_Visibility/illustrations/visibility_landscape_illustration_longer_search_grayscale.ipynb" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -73,23 +73,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0005198771211012" />
-      <entry key="MS500" value="1.2667752473718175" />
-      <entry key="S2" value="2.7370254554595483" />
-      <entry key="S5" value="5.796618740504718" />
-      <entry key="S10" value="10.644769484257473" />
-      <entry key="S30" value="28.56265212045332" />
-      <entry key="S60" value="45.81200841301412" />
-      <entry key="M2" value="65.58284324652878" />
-      <entry key="M5" value="109.22811573224936" />
-      <entry key="M10" value="171.5961891986655" />
-      <entry key="M15" value="231.07404987892312" />
-      <entry key="M30" value="375.79611363804264" />
-      <entry key="H1" value="543.2707861033168" />
-      <entry key="H2" value="714.0929141951101" />
-      <entry key="H4" value="877.3828964052045" />
-      <entry key="D1" value="1232.4867360098801" />
-      <entry key="W1" value="1447.824600539122" />
+      <entry key="MS100" value="1.0011580250327041" />
+      <entry key="MS500" value="1.447665433222486" />
+      <entry key="S2" value="4.124192902825053" />
+      <entry key="S5" value="7.942317524761633" />
+      <entry key="S10" value="10.923330955982467" />
+      <entry key="S30" value="13.988716898094474" />
+      <entry key="S60" value="15.35026654196758" />
+      <entry key="M2" value="22.174501297620143" />
+      <entry key="M5" value="62.62001249457813" />
+      <entry key="M10" value="131.45085156815875" />
+      <entry key="M15" value="195.29064540076936" />
+      <entry key="M30" value="350.8000882498892" />
+      <entry key="H1" value="534.5721153549483" />
+      <entry key="H2" value="721.02731991987" />
+      <entry key="H4" value="896.1979100072072" />
+      <entry key="D1" value="1265.986003217533" />
+      <entry key="W1" value="1485.0700725545819" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -99,35 +99,35 @@
       <entry key="S10" value="0.0" />
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
-      <entry key="M2" value="2.2699321738922517E-165" />
-      <entry key="M5" value="2.1038187668870846E-66" />
-      <entry key="M10" value="2.0512410036047403E-33" />
-      <entry key="M15" value="2.034013865019223E-22" />
-      <entry key="M30" value="2.0169339569226177E-11" />
-      <entry key="H1" value="6.351272914718487E-6" />
-      <entry key="H2" value="0.00356437656674474" />
-      <entry key="H4" value="0.08498899620631249" />
-      <entry key="D1" value="1.7690192345634985" />
-      <entry key="W1" value="5.456603097320222" />
+      <entry key="M2" value="1.7051247401900637E-166" />
+      <entry key="M5" value="7.46974256962639E-67" />
+      <entry key="M10" value="1.2222649116353998E-33" />
+      <entry key="M15" value="1.4403001713605535E-22" />
+      <entry key="M30" value="1.6972320703444467E-11" />
+      <entry key="H1" value="5.826202170257891E-6" />
+      <entry key="H2" value="0.0034138620493938733" />
+      <entry key="H4" value="0.08317520766180728" />
+      <entry key="D1" value="1.7626703016018994" />
+      <entry key="W1" value="5.45380114021256" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9597593740251392" />
-      <entry key="MS500" value="1.2559183940143315" />
-      <entry key="S2" value="2.7306690338160657" />
-      <entry key="S5" value="5.790358963016284" />
-      <entry key="S10" value="10.63847344864966" />
-      <entry key="S30" value="28.55709863345863" />
-      <entry key="S60" value="45.80769651176865" />
-      <entry key="M2" value="65.5798561989066" />
-      <entry key="M5" value="109.22620724616303" />
-      <entry key="M10" value="171.59473185389407" />
-      <entry key="M15" value="231.07276923356724" />
-      <entry key="M30" value="375.7951011568463" />
-      <entry key="H1" value="543.2700646944343" />
-      <entry key="H2" value="714.0959967282297" />
-      <entry key="H4" value="877.4675750130324" />
-      <entry key="D1" value="1234.2556437237897" />
-      <entry key="W1" value="1453.2811752806178" />
+      <entry key="MS100" value="0.9471531223108236" />
+      <entry key="MS500" value="1.4314410565884694" />
+      <entry key="S2" value="4.11202436539851" />
+      <entry key="S5" value="7.932738920557002" />
+      <entry key="S10" value="10.916681233207688" />
+      <entry key="S30" value="13.98585856506242" />
+      <entry key="S60" value="15.348689899608317" />
+      <entry key="M2" value="22.17334334629584" />
+      <entry key="M5" value="62.618752854968285" />
+      <entry key="M10" value="131.44960585096243" />
+      <entry key="M15" value="195.289460470742" />
+      <entry key="M30" value="350.79908152033926" />
+      <entry key="H1" value="534.571371774991" />
+      <entry key="H2" value="721.0302301971785" />
+      <entry key="H4" value="896.2807601013608" />
+      <entry key="D1" value="1267.7485587973126" />
+      <entry key="W1" value="1490.5238448379732" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -720,7 +720,9 @@
       <workItem from="1797398863527" duration="6129000" />
       <workItem from="1797416209295" duration="6480000" />
       <workItem from="1797598022319" duration="604000" />
-      <workItem from="1797697186195" duration="857000" />
+      <workItem from="1797697186195" duration="1146000" />
+      <workItem from="1797756301900" duration="903000" />
+      <workItem from="1797757352038" duration="581000" />
     </task>
     <task id="LOCAL-00137" summary="Simplify the model, Only two class:&#10;--Agent class for G/S/T&#10;--Landscape class for 4-state landscape&#10;&#10;Agents all search on the finest landscape, just perceiving it from different perspectives.&#10;--adopt the default element design, resonating with the mindset and cognitive fixation&#10;&#10;Introduce the different sub-area in the landscape">
       <created>1685784426269</created>
@@ -1065,7 +1067,7 @@
       <option name="project" value="LOCAL" />
       <updated>1687528133782</updated>
     </task>
-    <option name="localTasksCounter" value="753" />
+    <option name="localTasksCounter" value="754" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
