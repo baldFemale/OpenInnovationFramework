@@ -1,0 +1,32 @@
+\begin{table}[htbp]
+\centering
+\caption{Robustness of Visibility Extent without a Quadratic Restriction}
+\label{tab:robust_visibility_extent_grid}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.90}
+\begin{tabular}{lrr}
+\toprule
+Variables and tests & (1) $-\mathrm{Rank}$ & (2) Dispersion \\
+\midrule
+Limited extent reference & 0.0600 & 0.0400 \\
+Fitted minimum (observed grid) & 0.0800 & 0.0800 \\
+Limited visibility minus searching apart & -68.9913\textsuperscript{***} & -0.1205\textsuperscript{***} \\
+ & (5.49362) & (0.00114) \\
+Full visibility minus limited visibility & 118.0333\textsuperscript{***} & 0.0553\textsuperscript{***} \\
+ & (4.96163) & (0.00126) \\
+Full visibility minus searching apart & 49.0420\textsuperscript{***} & -0.0652\textsuperscript{***} \\
+ & (3.86657) & (0.00061) \\
+Joint directional contrast p-value & $<0.0001$ & $<0.0001$ \\
+$K$ fixed effects & Yes & Yes \\
+Observations & 67,500 & 67,500 \\
+Landscape clusters & 13,500 & 13,500 \\
+$R^2$ & 0.1496 & 0.2684 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize\raggedright
+\textit{Notes:} Extent indicators and complexity fixed effects; immediate visibility and random selection at positive extents, with the actual search-apart benchmark at zero. Landscape-clustered standard errors in parentheses. Coefficients are differences in adjusted means. The limited extent references are 0.06 for negative rank and 0.04 for dispersion, based on the prior main analysis. The fitted minimum is descriptive, chosen from the observed grid, not an estimated continuous turning point. The joint directional contrast p-value is the maximum of the one-sided p-values for the initial decline and subsequent recovery. It does not establish monotonicity between the selected levels. Stars denote two-sided tests. $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.
+\end{minipage}
+\end{table}

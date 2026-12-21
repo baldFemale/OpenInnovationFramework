@@ -1,0 +1,33 @@
+\begin{table}
+
+\caption{\label{tab:visibility_regression_robustness}Robustness across Visibility Design Parameterizations}
+\centering
+\begin{tabular}[t]{lrrr}
+\toprule
+Term & Breakthrough (-Rank) & Dispersion & Orientation\\
+\midrule
+Extent & -47.0162\textsuperscript{***} & -0.0746\textsuperscript{***} & 0.2629\textsuperscript{***}\\
+ & (2.05470) & (0.00085) & (0.00071)\\
+Extent squared & 130.2043\textsuperscript{***} & 0.0861\textsuperscript{***} & -0.1711\textsuperscript{***}\\
+ & (2.02877) & (0.00087) & (0.00068)\\
+Onset (per 100 periods) & 75.0773\textsuperscript{***} & 0.0279\textsuperscript{***} & 0.0178\textsuperscript{***}\\
+\addlinespace
+ & (0.86775) & (0.00033) & (0.00027)\\
+Onset squared (scaled) & -25.6999\textsuperscript{***} & -0.0084\textsuperscript{***} & -0.0057\textsuperscript{***}\\
+ & (0.28780) & (0.00012) & (0.00009)\\
+Performance-based selection & -15.1159\textsuperscript{***} & -0.0475\textsuperscript{***} & 0.0446\textsuperscript{***}\\
+ & (0.36310) & (0.00014) & (0.00012)\\
+\addlinespace
+Complexity FE & Yes & Yes & Yes\\
+Landscape-clustered SE & Yes & Yes & Yes\\
+Observations & 1,512,000 & 1,512,000 & 1,511,954\\
+Landscape clusters & 302,400 & 302,400 & 302,400\\
+R-squared & 0.1290 & 0.1355 & 0.4412\\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{minipage}{0.95\linewidth}
+\footnotesize\raggedright
+\textit{Note.} OLS estimates with complexity ($K$) fixed effects. Standard errors clustered by landscape are reported in parentheses. The sample excludes searching apart (extent = 0), for which onset and selection are undefined. Onset is measured in units of 100 search periods. Random selection is the reference category. Breakthrough discovery is measured as negative rank ($-\mathrm{Rank}$), so higher values indicate better solutions. Orientation is conditional on at least one adoption. $^{*}p < 0.10$; $^{**}p < 0.05$; $^{***}p < 0.01$.
+\end{minipage}
+\end{table}

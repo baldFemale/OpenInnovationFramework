@@ -1,0 +1,12 @@
+#!/bin/bash
+#SBATCH --time=3-00:00:00
+#SBATCH --job-name=Regression_N22
+#SBATCH --mem=400gb
+#SBATCH --partition=long
+#SBATCH --cpus-per-task=100
+#SBATCH --ntasks=1
+
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$PWD}"
+export RESULTS_ROOT="${RESULTS_ROOT:-full_range_N22_array_${SLURM_ARRAY_JOB_ID:-local}}"
+exec bash slurm_full Visibility_extent_onset_selection_regression_N22.py "$@"

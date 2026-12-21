@@ -1,0 +1,35 @@
+#!/bin/bash
+#SBATCH --time=3-00:00:00
+#SBATCH --job-name=Regression_full
+#SBATCH --mem=200gb
+#SBATCH --partition=long
+#SBATCH --cpus-per-task=100
+#SBATCH --ntasks=1
+
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$PWD}"
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 BLIS_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+if [[ -z "${PYTHON:-}" ]]; then
+    PYTHON=python
+    command -v python >/dev/null || PYTHON=python3
+fi
+# The dimension-specific Slurm scripts select a fixed Python entry point.
+runner=Visibility_extent_onset_selection_regression_full.py
+case "${1:-}" in
+    Visibility_extent_onset_selection_regression_N14.py|Visibility_extent_onset_selection_regression_N22.py)
+        runner="$1"
+        shift
+        ;;
+esac
+# An array must be contiguous, zero-based, with one output directory per task.
+if [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]]; then
+    if (( SLURM_ARRAY_TASK_MIN != 0 || SLURM_ARRAY_TASK_MAX + 1 != SLURM_ARRAY_TASK_COUNT )); then
+        echo "Use an array numbered 0 through the number of jobs minus one." >&2
+        exit 1
+    fi
+    set -- "$@" --shards "$SLURM_ARRAY_TASK_COUNT" --shard "$SLURM_ARRAY_TASK_ID" \
+           --output "${RESULTS_ROOT:-full_range_array_${SLURM_ARRAY_JOB_ID}}/part_${SLURM_ARRAY_TASK_ID}"
+fi
+srun --ntasks=1 --cpus-per-task="$SLURM_CPUS_PER_TASK" \
+     "$PYTHON" -B -u "$runner" "$@"

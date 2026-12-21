@@ -1,0 +1,285 @@
+{
+\begingroup
+
+\makeatletter
+\renewcommand{\LT@makecaption}[3]{%
+    \LT@mcol\LT@cols c{%
+        \hbox to\z@{%
+            \hss
+            \parbox[t]{\LTcapwidth}{%
+                \ifx#1\@gobble
+                    \centering
+                    \EGT\TableCaptionFontStyle
+                    #3\par
+                \else
+                    \@maketablecaption{#2}{#3}%
+                \fi
+            }%
+            \hss
+        }%
+    }%
+}
+\makeatother
+
+% ==================================================
+% Table formatting
+% ==================================================
+
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.85}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{4pt}
+\setlength{\aboverulesep}{1pt}
+\setlength{\belowrulesep}{1pt}
+
+\begin{longtable}{
+    @{}
+    >{\raggedright\arraybackslash}
+    p{\dimexpr0.40\textwidth-6\tabcolsep\relax}
+    >{\centering\arraybackslash}p{0.20\textwidth}
+    >{\centering\arraybackslash}p{0.20\textwidth}
+    >{\centering\arraybackslash}p{0.20\textwidth}
+    @{}
+}
+
+\caption{Regression Results}
+\label{tab:regression}\\
+
+% ==================================================
+% First page header
+% ==================================================
+
+\toprule
+\textbf{Variables and tests}
+& \textbf{(1) --Rank}
+& \textbf{(2) Dispersion}
+& \textbf{(3) Orientation} \\
+\midrule
+\endfirsthead
+
+% ==================================================
+% Subsequent page headers
+% ==================================================
+
+\caption[]{Regression Results (Continued)}\\
+
+\toprule
+\textbf{Variables and tests}
+& \textbf{(1) --Rank}
+& \textbf{(2) Dispersion}
+& \textbf{(3) Orientation} \\
+\midrule
+\endhead
+
+% ==================================================
+% Footer for intermediate pages
+% ==================================================
+
+\midrule
+\multicolumn{4}{r}{
+    \footnotesize\textit{Continued on next page}
+} \\
+\endfoot
+
+% Footer for the final page
+\endlastfoot
+
+% ==================================================
+% Panel A. Extent
+% ==================================================
+
+\multicolumn{4}{l}{
+    \textbf{Panel A. Extent (Proposition 1)}
+} \\*[3pt]
+
+$z$ (log extent)
+& -87.4004\textsuperscript{***}
+& -0.0902\textsuperscript{***}
+& -- \\*
+& (2.74492)
+& (0.00050)
+& -- \\
+
+$z^2$
+& 20.2537\textsuperscript{***}
+& 0.0175\textsuperscript{***}
+& -- \\*
+& (0.52226)
+& (0.00011)
+& -- \\
+
+Extent (untransformed)
+& --
+& --
+& 0.0786\textsuperscript{***} \\*
+& --
+& --
+& (0.00076) \\
+
+\addlinespace[3pt]
+
+Expected relationship
+& U & U & Positive \\*
+
+Slope at lower bound
+& -8740.0382
+& -9.0186
+& -- \\*
+& (274.49234)
+& (0.05006)
+& -- \\*
+
+Slope at upper bound
+& 98.5603
+& 0.0705
+& -- \\*
+& (2.21446)
+& (0.00050)
+& -- \\*
+
+Turning point (original units)
+& 0.0765
+& 0.1218
+& -- \\*
+
+U-test $p$-value
+& $<0.0001$
+& $<0.0001$
+& -- \\
+
+\addlinespace[3pt]
+
+Immediate/random extent experiment
+& Yes & Yes & Yes \\*
+
+$K$ fixed effects
+& Yes & Yes & Yes \\*
+
+Observations
+& 67,500 & 67,500 & 63,000 \\*
+
+$R^2$
+& 0.1482 & 0.2535 & 0.3118 \\
+
+% ==================================================
+% Panel B. Onset
+% ==================================================
+
+\midrule
+
+\multicolumn{4}{l}{
+    \textbf{Panel B. Onset (Proposition 2)}
+} \\*[3pt]
+
+Onset
+& 75.0773\textsuperscript{***}
+& 0.0279\textsuperscript{***}
+& 0.0178\textsuperscript{***} \\*
+& (0.86327)
+& (0.00031)
+& (0.00025) \\
+
+Onset$^2$
+& -25.6999\textsuperscript{***}
+& -0.0084\textsuperscript{***}
+& -0.0057\textsuperscript{***} \\*
+& (0.28632)
+& (0.00011)
+& (0.00009) \\
+
+\addlinespace[3pt]
+
+Expected relationship
+& Inverted U & Positive & Inverted U \\*
+
+Slope at lower bound
+& 75.0773
+& 0.0279
+& 0.0178 \\*
+& (0.86327)
+& (0.00031)
+& (0.00025) \\*
+
+Slope at upper bound
+& -73.9821
+& -0.0209
+& -0.0154 \\*
+& (0.83099)
+& (0.00035)
+& (0.00025) \\*
+
+Turning point (original units)
+& 146.0654
+& 165.6302
+& 155.4549 \\*
+
+U-test $p$-value
+& $<0.0001$
+& --
+& $<0.0001$ \\
+
+\addlinespace[3pt]
+
+Extent and selection fixed effects
+& Yes & Yes & Yes \\*
+
+$K$ fixed effects
+& Yes & Yes & Yes \\*
+
+Observations
+& 1,512,000 & 1,512,000 & 1,511,954 \\*
+
+$R^2$
+& 0.1308 & 0.1668 & 0.4695 \\
+
+% ==================================================
+% Panel C. Selection
+% ==================================================
+
+\midrule
+
+\multicolumn{4}{l}{
+    \textbf{Panel C. Selection (Proposition 3)}
+} \\*[3pt]
+
+Performance-based selection
+& -15.1159\textsuperscript{***}
+& -0.0475\textsuperscript{***}
+& 0.0446\textsuperscript{***} \\*
+& (0.35803)
+& (0.00013)
+& (0.00011) \\
+
+\addlinespace[3pt]
+
+Expected relationship
+& Negative & Negative & Positive \\
+
+Extent and onset fixed effects
+& Yes & Yes & Yes \\*
+
+$K$ fixed effects
+& Yes & Yes & Yes \\*
+
+Observations
+& 1,512,000 & 1,512,000 & 1,511,954 \\*
+
+$R^2$
+& 0.1341 & 0.1740 & 0.4717 \\
+
+% ==================================================
+% Table notes
+% ==================================================
+
+\bottomrule
+
+\multicolumn{4}{@{}p{\textwidth}@{}}{
+\footnotesize\raggedright
+\textit{Notes:} Standard errors clustered at the landscape level are in parentheses. Panel A uses $z = \log(1 + \mathrm{Extent}/0.01)$ and its square for negative rank and dispersion to accommodate the highly asymmetric U-shaped relationships observed in \autoref{fig:extent}. The logarithmic transformation expands the scale at small extent values and compresses it at large extent values. Onset is scaled in units of $100$ search periods for ease of interpretation. In Panel B, Proposition 2(a) predicts that dispersion increases most near the end of search. The turning point in column (2) describes the fitted curve across both selection rules. We report U-tests only for hypothesized U and inverted-U shapes. Breakthrough discovery is negative rank ($-\mathrm{Rank}$), so higher values indicate better solutions. Random selection is the reference category. Stars denote two-sided coefficient tests: $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.
+}\\
+
+\end{longtable}
+\endgroup
+}

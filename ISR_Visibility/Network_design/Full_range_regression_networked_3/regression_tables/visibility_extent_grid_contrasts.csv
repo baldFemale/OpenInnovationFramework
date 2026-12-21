@@ -1,0 +1,14 @@
+Variables and tests,(1) Breakthrough (-Rank),(2) Dispersion
+Limited extent reference,0.0600,0.0400
+Fitted minimum (observed grid),0.0800,0.0800
+Limited visibility minus searching apart,-68.9913***,-0.1205***
+"",(5.49362),(0.00114)
+Full visibility minus limited visibility,118.0333***,0.0553***
+"",(4.96163),(0.00126)
+Full visibility minus searching apart,49.0420***,-0.0652***
+"",(3.86657),(0.00061)
+Joint directional contrast p-value,<0.0001,<0.0001
+K fixed effects,Yes,Yes
+Observations,"67,500","67,500"
+Landscape clusters,"13,500","13,500"
+R-squared,0.1496,0.2684
